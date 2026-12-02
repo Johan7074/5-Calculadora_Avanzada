@@ -1,17 +1,50 @@
 /**
  * Modulo A: Retos Logicos BairesDev
  * Funciones para simulacion de problemas de combinatoria, divisibilidad y logistica.
+ * Nuevo formato: {ok: boolean, valor?: any, error?: string}
  */
+
+/**
+ * Valida que un valor sea entero positivo finito
+ * @returns {string|null} Mensaje de error o null si es válido
+ */
+function validarEnteroPositivo(valor, nombreCampo, { permiteCero = false, minimo, maximo } = {}) {
+  // Tipos inválidos
+  if (typeof valor !== "number" || !Number.isFinite(valor)) {
+    return `${nombreCampo}: debe ser un número finito (recibido: ${typeof valor === "number" ? valor : typeof valor})`;
+  }
+  // NaN check
+  if (Number.isNaN(valor)) {
+    return `${nombreCampo}: no puede ser NaN`;
+  }
+  // Entero estricto
+  if (!Number.isInteger(valor)) {
+    return `${nombreCampo}: debe ser un entero (recibido: ${valor})`;
+  }
+  // Rango
+  if (!permiteCero && valor <= 0) {
+    return `${nombreCampo}: debe ser mayor a 0`;
+  }
+  if (permiteCero && valor < 0) {
+    return `${nombreCampo}: no puede ser negativo`;
+  }
+  if (minimo !== undefined && valor < minimo) {
+    return `${nombreCampo}: mínimo permitido es ${minimo}`;
+  }
+  if (maximo !== undefined && valor > maximo) {
+    return `${nombreCampo}: máximo permitido es ${maximo}`;
+  }
+  return null;
+}
 
 /**
  * Reto 1: Probabilidad de suma de 2 dados
  * @param {number} sumaObjetivo - Suma a evaluar (2 a 12)
- * @returns {{ casosFavorables: number, casosTotales: number, probabilidad: number, porcentaje: string }}
+ * @returns {{ok: boolean, valor?: {casosFavorables, casosTotales, probabilidad, porcentaje}, error?: string}}
  */
 export function calcularProbabilidadDados(sumaObjetivo) {
-  if (sumaObjetivo < 2 || sumaObjetivo > 12) {
-    throw new Error("La suma objetivo en dos dados debe estar entre 2 y 12.");
-  }
+  const err = validarEnteroPositivo(sumaObjetivo, "Suma objetivo", { minimo: 2, maximo: 12 });
+  if (err) return { ok: false, error: err };
 
   let casosFavorables = 0;
   const casosTotales = 36; // 6 * 6
@@ -28,10 +61,13 @@ export function calcularProbabilidadDados(sumaObjetivo) {
   const porcentaje = (probabilidad * 100).toFixed(2) + "%";
 
   return {
-    casosFavorables,
-    casosTotales,
-    probabilidad,
-    porcentaje
+    ok: true,
+    valor: {
+      casosFavorables,
+      casosTotales,
+      probabilidad,
+      porcentaje
+    }
   };
 }
 
@@ -39,37 +75,44 @@ export function calcularProbabilidadDados(sumaObjetivo) {
  * Reto 2: Total de partidos de un torneo round-robin
  * Formula: C(n, 2) = n * (n - 1) / 2
  * @param {number} n - Cantidad de equipos (n >= 2)
- * @returns {number}
+ * @returns {{ok: boolean, valor?: number, error?: string}}
  */
 export function calcularPartidosTorneo(n) {
-  if (n < 2) {
-    throw new Error("Se requieren al menos 2 equipos para jugar un torneo.");
-  }
-  return (n * (n - 1)) / 2;
+  const err = validarEnteroPositivo(n, "Equipos", { minimo: 2 });
+  if (err) return { ok: false, error: err };
+
+  return { ok: true, valor: (n * (n - 1)) / 2 };
 }
 
 /**
  * Reto 3: Multiplos estrictamente menores a un limite en tiempo O(1)
  * @param {number} limite - Limite superior (ej: 904)
  * @param {number} divisor - Divisor entero positivo (ej: 3)
- * @returns {number}
+ * @returns {{ok: boolean, valor?: number, error?: string}}
  */
 export function contarMultiplosMenores(limite, divisor) {
-  if (limite <= 1 || divisor <= 0) return 0;
+  const errLimite = validarEnteroPositivo(limite, "Límite superior", { minimo: 2 });
+  if (errLimite) return { ok: false, error: errLimite };
+
+  const errDivisor = validarEnteroPositivo(divisor, "Divisor", { minimo: 1 });
+  if (errDivisor) return { ok: false, error: errDivisor };
+
   // Menores estrictos: [1, limite - 1]
-  return Math.floor((limite - 1) / divisor);
+  return { ok: true, valor: Math.floor((limite - 1) / divisor) };
 }
 
 /**
  * Reto 4: Minimo de viajes segun capacidad (Funcion Techo / Ceil)
  * @param {number} totalItems - Cantidad total de elementos a trasladar
  * @param {number} capacidadPorViaje - Capacidad maxima por viaje
- * @returns {number}
+ * @returns {{ok: boolean, valor?: number, error?: string}}
  */
 export function calcularViajesMinimos(totalItems, capacidadPorViaje) {
-  if (totalItems <= 0) return 0;
-  if (capacidadPorViaje <= 0) {
-    throw new Error("La capacidad por viaje debe ser mayor a 0.");
-  }
-  return Math.ceil(totalItems / capacidadPorViaje);
+  const errTotal = validarEnteroPositivo(totalItems, "Total botellas", { minimo: 1 });
+  if (errTotal) return { ok: false, error: errTotal };
+
+  const errCap = validarEnteroPositivo(capacidadPorViaje, "Capacidad por viaje", { minimo: 1 });
+  if (errCap) return { ok: false, error: errCap };
+
+  return { ok: true, valor: Math.ceil(totalItems / capacidadPorViaje) };
 }

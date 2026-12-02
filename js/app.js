@@ -116,89 +116,114 @@ function toggleHelpModal() {
    MODULO A: SIMULADOR BAIRESDEV
 ------------------------------------------------------------- */
 function initModuloA() {
-  // Reto 1: Dados
+  // Helper: limpia error al escribir
+  function limpiarErrorAlEscribir(input, resultBox) {
+    input.addEventListener("input", () => {
+      input.classList.remove("error");
+      if (resultBox.innerHTML.includes("⚠")) {
+        resultBox.innerHTML = "Esperando cálculo...";
+      }
+    });
+  }
+
+  // Helper: renderiza resultado o error
+  function renderResultado(resultBox, input, ok, valor, error) {
+    if (ok) {
+      resultBox.innerHTML = valor;
+      input.classList.remove("error");
+    } else {
+      resultBox.innerHTML = `<span style="color: var(--neon-red);">⚠ ${error}</span>`;
+      input.classList.add("error");
+    }
+  }
+
+  // ---------- Reto 1: Dados ----------
   const btnDados = document.getElementById("btn-calc-dados");
   const inputDados = document.getElementById("input-dados-suma");
   const resDados = document.getElementById("res-dados");
+  limpiarErrorAlEscribir(inputDados, resDados);
 
   btnDados?.addEventListener("click", () => {
-    try {
-      const suma = parseInt(inputDados.value, 10);
-      if (isNaN(suma) || suma < 2 || suma > 12) throw new Error("La suma objetivo debe estar entre 2 y 12.");
-      const res = calcularProbabilidadDados(suma);
-      resDados.innerHTML = `Suma Objetivo: <strong>${suma}</strong><br>` +
-                           `Casos Favorables: <strong>${res.casosFavorables} / ${res.casosTotales}</strong><br>` +
-                           `Probabilidad Decimal: <strong>${res.probabilidad.toFixed(4)}</strong><br>` +
-                           `Porcentaje: <strong>${res.porcentaje}</strong>`;
-      inputDados.classList.remove("error");
-    } catch (e) {
-      resDados.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
-      inputDados.classList.add("error");
+    const suma = parseInt(inputDados.value, 10);
+    const res = calcularProbabilidadDados(suma);
+    if (res.ok) {
+      const v = res.valor;
+      renderResultado(resDados, inputDados, true,
+        `Suma Objetivo: <strong>${suma}</strong><br>` +
+        `Casos Favorables: <strong>${v.casosFavorables} / ${v.casosTotales}</strong><br>` +
+        `Probabilidad Decimal: <strong>${v.probabilidad.toFixed(4)}</strong><br>` +
+        `Porcentaje: <strong>${v.porcentaje}</strong>`
+      );
+    } else {
+      renderResultado(resDados, inputDados, false, null, res.error);
     }
   });
 
-  // Reto 2: Torneo
+  // ---------- Reto 2: Torneo ----------
   const btnTorneo = document.getElementById("btn-calc-torneo");
   const inputTorneo = document.getElementById("input-torneo-equipos");
   const resTorneo = document.getElementById("res-torneo");
+  limpiarErrorAlEscribir(inputTorneo, resTorneo);
 
   btnTorneo?.addEventListener("click", () => {
-    try {
-      const n = parseInt(inputTorneo.value, 10);
-      if (isNaN(n) || n < 2) throw new Error("Se requieren al menos 2 equipos.");
-      const partidos = calcularPartidosTorneo(n);
-      resTorneo.innerHTML = `Equipos participantes: <strong>${n}</strong><br>` +
-                            `Partidos Totales C(${n}, 2): <strong>${partidos} partidos</strong>`;
-      inputTorneo.classList.remove("error");
-    } catch (e) {
-      resTorneo.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
-      inputTorneo.classList.add("error");
+    const n = parseInt(inputTorneo.value, 10);
+    const res = calcularPartidosTorneo(n);
+    if (res.ok) {
+      renderResultado(resTorneo, inputTorneo, true,
+        `Equipos participantes: <strong>${n}</strong><br>` +
+        `Partidos Totales C(${n}, 2): <strong>${res.valor} partidos</strong>`
+      );
+    } else {
+      renderResultado(resTorneo, inputTorneo, false, null, res.error);
     }
   });
 
-  // Reto 3: Divisores
+  // ---------- Reto 3: Divisores ----------
   const btnDiv = document.getElementById("btn-calc-div");
   const inputLimite = document.getElementById("input-div-limite");
   const inputDivisor = document.getElementById("input-div-divisor");
   const resDiv = document.getElementById("res-div");
+  limpiarErrorAlEscribir(inputLimite, resDiv);
+  limpiarErrorAlEscribir(inputDivisor, resDiv);
 
   btnDiv?.addEventListener("click", () => {
-    try {
-      const lim = parseInt(inputLimite.value, 10);
-      const div = parseInt(inputDivisor.value, 10);
-      if (isNaN(lim) || lim <= 1) throw new Error("Límite superior debe ser mayor a 1.");
-      if (isNaN(div) || div <= 0) throw new Error("Divisor debe ser entero positivo.");
-      const cant = contarMultiplosMenores(lim, div);
-      resDiv.innerHTML = `Enteros en el rango [1, ${lim - 1}] divisibles por ${div}:<br>` +
-                         `Total: <strong>${cant} números</strong> (Calculado en tiempo O(1))`;
-      inputLimite.classList.remove("error");
+    const lim = parseInt(inputLimite.value, 10);
+    const div = parseInt(inputDivisor.value, 10);
+    const res = contarMultiplosMenores(lim, div);
+    if (res.ok) {
+      renderResultado(resDiv, inputLimite, true,
+        `Enteros en el rango [1, ${lim - 1}] divisibles por ${div}:<br>` +
+        `Total: <strong>${res.valor} números</strong> (Calculado en tiempo O(1))`
+      );
       inputDivisor.classList.remove("error");
-    } catch (e) {
-      resDiv.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+    } else {
+      renderResultado(resDiv, inputLimite, false, null, res.error);
+      // Marcar ambos inputs si hay error
       inputLimite.classList.add("error");
       inputDivisor.classList.add("error");
     }
   });
 
-  // Reto 4: Botellas
+  // ---------- Reto 4: Botellas ----------
   const btnBotellas = document.getElementById("btn-calc-botellas");
   const inputTotal = document.getElementById("input-botellas-total");
   const inputCap = document.getElementById("input-botellas-cap");
   const resBotellas = document.getElementById("res-botellas");
+  limpiarErrorAlEscribir(inputTotal, resBotellas);
+  limpiarErrorAlEscribir(inputCap, resBotellas);
 
   btnBotellas?.addEventListener("click", () => {
-    try {
-      const tot = parseInt(inputTotal.value, 10);
-      const cap = parseInt(inputCap.value, 10);
-      if (isNaN(tot) || tot <= 0) throw new Error("Total de botellas debe ser mayor a 0.");
-      if (isNaN(cap) || cap <= 0) throw new Error("Capacidad por viaje debe ser mayor a 0.");
-      const viajes = calcularViajesMinimos(tot, cap);
-      resBotellas.innerHTML = `Botellas totales: <strong>${tot}</strong> (Capacidad por viaje: ${cap})<br>` +
-                              `Viajes requeridos: <strong>${viajes} viajes</strong> (Función techo / ceil)`;
-      inputTotal.classList.remove("error");
+    const tot = parseInt(inputTotal.value, 10);
+    const cap = parseInt(inputCap.value, 10);
+    const res = calcularViajesMinimos(tot, cap);
+    if (res.ok) {
+      renderResultado(resBotellas, inputTotal, true,
+        `Botellas totales: <strong>${tot}</strong> (Capacidad por viaje: ${cap})<br>` +
+        `Viajes requeridos: <strong>${res.valor} viajes</strong> (Función techo / ceil)`
+      );
       inputCap.classList.remove("error");
-    } catch (e) {
-      resBotellas.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+    } else {
+      renderResultado(resBotellas, inputTotal, false, null, res.error);
       inputTotal.classList.add("error");
       inputCap.classList.add("error");
     }
@@ -286,7 +311,7 @@ function initModuloB() {
 
 /**
  * Renderizado de ejes cartesianos y gráfica de f(x) = ax² + bx + c en Canvas
- * Estética: Grid neón, ejes rojo neón, vértice verde neón, raíces cian/rojo neón
+ * Estética: Solo negro, blanco y rojo neón
  */
 function dibujarParabola(canvas, a, b, c, res) {
   if (!canvas) return;
@@ -294,11 +319,11 @@ function dibujarParabola(canvas, a, b, c, res) {
   const W = canvas.width;
   const H = canvas.height;
 
-  // Colores neón
+  // Colores: Solo negro, blanco, rojo neón
   const NEON_RED = "#ff0033";
   const NEON_RED_DIM = "rgba(255, 0, 51, 0.1)";
-  const NEON_GREEN = "#00ff88";
-  const NEON_CYAN = "#00d4ff";
+  const NEON_RED_GLOW = "rgba(255, 0, 51, 0.6)";
+  const WHITE = "#ffffff";
   const BG_DEEP = "#030303";
 
   // Limpiar fondo
@@ -361,10 +386,10 @@ function dibujarParabola(canvas, a, b, c, res) {
 
   ctx.shadowBlur = 0;
 
-  // Curva de la Parábola - Cian neón
-  ctx.strokeStyle = NEON_CYAN;
+  // Curva de la Parábola - Blanco con glow rojo
+  ctx.strokeStyle = WHITE;
   ctx.lineWidth = 2.5;
-  ctx.shadowColor = NEON_CYAN;
+  ctx.shadowColor = NEON_RED;
   ctx.shadowBlur = 8;
   ctx.beginPath();
   let first = true;
@@ -384,13 +409,13 @@ function dibujarParabola(canvas, a, b, c, res) {
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Marcar Vértice - Verde neón con pulso
+  // Marcar Vértice - Rojo neón con pulso
   if (res.vertice) {
     const ptV = toScreen(res.vertice.h, res.vertice.k);
     const pulse = (Math.sin(Date.now() / 300) + 1) / 2; // 0 a 1
     const r = 5 + pulse * 3;
-    ctx.fillStyle = NEON_GREEN;
-    ctx.shadowColor = NEON_GREEN;
+    ctx.fillStyle = NEON_RED;
+    ctx.shadowColor = NEON_RED;
     ctx.shadowBlur = 12 + pulse * 8;
     ctx.beginPath();
     ctx.arc(ptV.sx, ptV.sy, r, 0, Math.PI * 2);
@@ -398,13 +423,12 @@ function dibujarParabola(canvas, a, b, c, res) {
     ctx.shadowBlur = 0;
   }
 
-  // Marcar Raíces Reales - Rojo neón / Cian neón
+  // Marcar Raíces Reales - Rojo neón
   if (res.tipo === "REALES_DISTINTAS" || res.tipo === "RAIZ_DOBLE") {
-    res.raices.forEach((r, i) => {
+    res.raices.forEach((r) => {
       const ptR = toScreen(r, 0);
-      const isCyan = res.tipo === "REALES_DISTINTAS" && i === 0;
-      ctx.fillStyle = isCyan ? NEON_CYAN : NEON_RED;
-      ctx.shadowColor = isCyan ? NEON_CYAN : NEON_RED;
+      ctx.fillStyle = NEON_RED;
+      ctx.shadowColor = NEON_RED;
       ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(ptR.sx, ptR.sy, 6, 0, Math.PI * 2);
