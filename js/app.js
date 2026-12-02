@@ -1,5 +1,6 @@
 /**
  * Aplicacion Principal - Integracion de Modulos y UI
+ * Estética: Negro Profundo + Rojo Neón
  */
 
 import { calcularProbabilidadDados, calcularPartidosTorneo, contarMultiplosMenores, calcularViajesMinimos } from "./modules/bairesdev.js";
@@ -13,6 +14,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initModuloB();
   initModuloC();
   initModuloD();
+  initAtajos();
+  initHelpModal();
 });
 
 /* -------------------------------------------------------------
@@ -38,6 +41,78 @@ function initTabs() {
 }
 
 /* -------------------------------------------------------------
+   ATAJOS DE TECLADO (1-4, H, Enter, Esc)
+------------------------------------------------------------- */
+function initAtajos() {
+  document.addEventListener("keydown", (e) => {
+    // Ignorar si está en input/textarea/select
+    if (e.target.matches("input, textarea, select")) return;
+
+    switch (e.key.toLowerCase()) {
+      case "1": activarTab("tab-modulo-a"); break;
+      case "2": activarTab("tab-modulo-b"); break;
+      case "3": activarTab("tab-modulo-c"); break;
+      case "4": activarTab("tab-modulo-d"); break;
+      case "h": toggleHelpModal(); break;
+      case "enter": clickBotonActivo(); break;
+      case "escape": limpiarFormularios(); break;
+    }
+  });
+}
+
+function activarTab(tabId) {
+  const tab = document.querySelector(`.nav-tab[data-tab="${tabId}"]`);
+  if (tab) tab.click();
+}
+
+function clickBotonActivo() {
+  const activePane = document.querySelector(".tab-pane.active");
+  if (!activePane) return;
+
+  const btn = activePane.querySelector("button.btn-primary, button.btn-success");
+  if (btn) btn.click();
+}
+
+function limpiarFormularios() {
+  const activePane = document.querySelector(".tab-pane.active");
+  if (!activePane) return;
+
+  // Limpiar result boxes
+  activePane.querySelectorAll(".result-box, .solver-output").forEach(el => {
+    if (el.classList.contains("result-box")) {
+      el.innerHTML = "Esperando cálculo...";
+    }
+  });
+
+  // Limpiar inputs de error
+  activePane.querySelectorAll("input.error").forEach(el => el.classList.remove("error"));
+}
+
+/* -------------------------------------------------------------
+   HELP MODAL
+------------------------------------------------------------- */
+function initHelpModal() {
+  const modal = document.getElementById("help-modal");
+  const btnOpen = document.getElementById("btn-help");
+  const btnClose = document.getElementById("help-modal-close");
+
+  if (!modal || !btnOpen || !btnClose) return;
+
+  btnOpen.addEventListener("click", toggleHelpModal);
+  btnClose.addEventListener("click", () => modal.classList.remove("active"));
+
+  // Cerrar click fuera
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) modal.classList.remove("active");
+  });
+}
+
+function toggleHelpModal() {
+  const modal = document.getElementById("help-modal");
+  if (modal) modal.classList.toggle("active");
+}
+
+/* -------------------------------------------------------------
    MODULO A: SIMULADOR BAIRESDEV
 ------------------------------------------------------------- */
 function initModuloA() {
@@ -49,13 +124,16 @@ function initModuloA() {
   btnDados?.addEventListener("click", () => {
     try {
       const suma = parseInt(inputDados.value, 10);
+      if (isNaN(suma) || suma < 2 || suma > 12) throw new Error("La suma objetivo debe estar entre 2 y 12.");
       const res = calcularProbabilidadDados(suma);
       resDados.innerHTML = `Suma Objetivo: <strong>${suma}</strong><br>` +
                            `Casos Favorables: <strong>${res.casosFavorables} / ${res.casosTotales}</strong><br>` +
                            `Probabilidad Decimal: <strong>${res.probabilidad.toFixed(4)}</strong><br>` +
                            `Porcentaje: <strong>${res.porcentaje}</strong>`;
+      inputDados.classList.remove("error");
     } catch (e) {
-      resDados.innerHTML = `<span style="color: var(--accent-red);">${e.message}</span>`;
+      resDados.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+      inputDados.classList.add("error");
     }
   });
 
@@ -67,11 +145,14 @@ function initModuloA() {
   btnTorneo?.addEventListener("click", () => {
     try {
       const n = parseInt(inputTorneo.value, 10);
+      if (isNaN(n) || n < 2) throw new Error("Se requieren al menos 2 equipos.");
       const partidos = calcularPartidosTorneo(n);
       resTorneo.innerHTML = `Equipos participantes: <strong>${n}</strong><br>` +
                             `Partidos Totales C(${n}, 2): <strong>${partidos} partidos</strong>`;
+      inputTorneo.classList.remove("error");
     } catch (e) {
-      resTorneo.innerHTML = `<span style="color: var(--accent-red);">${e.message}</span>`;
+      resTorneo.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+      inputTorneo.classList.add("error");
     }
   });
 
@@ -85,11 +166,17 @@ function initModuloA() {
     try {
       const lim = parseInt(inputLimite.value, 10);
       const div = parseInt(inputDivisor.value, 10);
+      if (isNaN(lim) || lim <= 1) throw new Error("Límite superior debe ser mayor a 1.");
+      if (isNaN(div) || div <= 0) throw new Error("Divisor debe ser entero positivo.");
       const cant = contarMultiplosMenores(lim, div);
       resDiv.innerHTML = `Enteros en el rango [1, ${lim - 1}] divisibles por ${div}:<br>` +
                          `Total: <strong>${cant} números</strong> (Calculado en tiempo O(1))`;
+      inputLimite.classList.remove("error");
+      inputDivisor.classList.remove("error");
     } catch (e) {
-      resDiv.innerHTML = `<span style="color: var(--accent-red);">${e.message}</span>`;
+      resDiv.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+      inputLimite.classList.add("error");
+      inputDivisor.classList.add("error");
     }
   });
 
@@ -103,17 +190,23 @@ function initModuloA() {
     try {
       const tot = parseInt(inputTotal.value, 10);
       const cap = parseInt(inputCap.value, 10);
+      if (isNaN(tot) || tot <= 0) throw new Error("Total de botellas debe ser mayor a 0.");
+      if (isNaN(cap) || cap <= 0) throw new Error("Capacidad por viaje debe ser mayor a 0.");
       const viajes = calcularViajesMinimos(tot, cap);
       resBotellas.innerHTML = `Botellas totales: <strong>${tot}</strong> (Capacidad por viaje: ${cap})<br>` +
                               `Viajes requeridos: <strong>${viajes} viajes</strong> (Función techo / ceil)`;
+      inputTotal.classList.remove("error");
+      inputCap.classList.remove("error");
     } catch (e) {
-      resBotellas.innerHTML = `<span style="color: var(--accent-red);">${e.message}</span>`;
+      resBotellas.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+      inputTotal.classList.add("error");
+      inputCap.classList.add("error");
     }
   });
 }
 
 /* -------------------------------------------------------------
-   MODULO B: MOTOR CUADRATICO & CANVAS
+   MODULO B: MOTOR CUADRATICO & CANVAS (ESTÉTICA NEÓN)
 ------------------------------------------------------------- */
 function initModuloB() {
   const btnResolver = document.getElementById("btn-resolver-cuadratica");
@@ -134,7 +227,14 @@ function initModuloB() {
     const b = parseFloat(inputB.value);
     const c = parseFloat(inputC.value);
 
-    // Representacion textual
+    // Validación básica
+    if ([inputA, inputB, inputC].some(i => isNaN(parseFloat(i.value)))) {
+      [inputA, inputB, inputC].forEach(i => { if (isNaN(parseFloat(i.value))) i.classList.add("error"); else i.classList.remove("error"); });
+      return;
+    }
+    [inputA, inputB, inputC].forEach(i => i.classList.remove("error"));
+
+    // Representación textual
     const signoB = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`;
     const signoC = c >= 0 ? `+ ${c}` : `- ${Math.abs(c)}`;
     outEq.textContent = `${a}x² ${signoB}x ${signoC} = 0`;
@@ -180,12 +280,13 @@ function initModuloB() {
     });
   });
 
-  // Ejecucion inicial
+  // Ejecución inicial
   resolverYDibujar();
 }
 
 /**
- * Renderizado de ejes cartesianos y grafica de f(x) = ax^2 + bx + c en Canvas
+ * Renderizado de ejes cartesianos y gráfica de f(x) = ax² + bx + c en Canvas
+ * Estética: Grid neón, ejes rojo neón, vértice verde neón, raíces cian/rojo neón
  */
 function dibujarParabola(canvas, a, b, c, res) {
   if (!canvas) return;
@@ -193,11 +294,18 @@ function dibujarParabola(canvas, a, b, c, res) {
   const W = canvas.width;
   const H = canvas.height;
 
+  // Colores neón
+  const NEON_RED = "#ff0033";
+  const NEON_RED_DIM = "rgba(255, 0, 51, 0.1)";
+  const NEON_GREEN = "#00ff88";
+  const NEON_CYAN = "#00d4ff";
+  const BG_DEEP = "#030303";
+
   // Limpiar fondo
-  ctx.fillStyle = "#020617";
+  ctx.fillStyle = BG_DEEP;
   ctx.fillRect(0, 0, W, H);
 
-  // Rango visible centrado en vertice h o 0
+  // Rango visible centrado en vértice h o 0
   const centroX = res.vertice ? res.vertice.h : 0;
   const centroY = res.vertice ? res.vertice.k : 0;
   const spanX = Math.max(Math.abs(centroX) * 2, 8);
@@ -217,25 +325,29 @@ function dibujarParabola(canvas, a, b, c, res) {
     };
   }
 
-  // Dibujar Grid y Ejes
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= W; i += 40) {
+  // Grid cartesiano neón tenue
+  ctx.strokeStyle = NEON_RED_DIM;
+  ctx.lineWidth = 0.5;
+  const gridStep = 40;
+  for (let i = 0; i <= W; i += gridStep) {
     ctx.beginPath();
     ctx.moveTo(i, 0);
     ctx.lineTo(i, H);
     ctx.stroke();
   }
-  for (let j = 0; j <= H; j += 40) {
+  for (let j = 0; j <= H; j += gridStep) {
     ctx.beginPath();
     ctx.moveTo(0, j);
     ctx.lineTo(W, j);
     ctx.stroke();
   }
 
-  // Ejes X e Y
-  ctx.strokeStyle = "#475569";
+  // Ejes X e Y - Rojo neón
+  ctx.strokeStyle = NEON_RED;
   ctx.lineWidth = 1.5;
+  ctx.shadowColor = NEON_RED;
+  ctx.shadowBlur = 4;
+
   // Eje X
   ctx.beginPath();
   ctx.moveTo(0, originCanvasY);
@@ -247,13 +359,17 @@ function dibujarParabola(canvas, a, b, c, res) {
   ctx.lineTo(originCanvasX, H);
   ctx.stroke();
 
-  // Curva de la Parabola
-  ctx.strokeStyle = "#06b6d4";
+  ctx.shadowBlur = 0;
+
+  // Curva de la Parábola - Cian neón
+  ctx.strokeStyle = NEON_CYAN;
   ctx.lineWidth = 2.5;
+  ctx.shadowColor = NEON_CYAN;
+  ctx.shadowBlur = 8;
   ctx.beginPath();
   let first = true;
 
-  const steps = 120;
+  const steps = 200;
   const dx = (maxX - minX) / steps;
   for (let x = minX; x <= maxX; x += dx) {
     const y = evaluarPolinomio(a, b, c, x);
@@ -266,24 +382,34 @@ function dibujarParabola(canvas, a, b, c, res) {
     }
   }
   ctx.stroke();
+  ctx.shadowBlur = 0;
 
-  // Marcar Vertice
+  // Marcar Vértice - Verde neón con pulso
   if (res.vertice) {
     const ptV = toScreen(res.vertice.h, res.vertice.k);
-    ctx.fillStyle = "#10b981";
+    const pulse = (Math.sin(Date.now() / 300) + 1) / 2; // 0 a 1
+    const r = 5 + pulse * 3;
+    ctx.fillStyle = NEON_GREEN;
+    ctx.shadowColor = NEON_GREEN;
+    ctx.shadowBlur = 12 + pulse * 8;
     ctx.beginPath();
-    ctx.arc(ptV.sx, ptV.sy, 5, 0, Math.PI * 2);
+    ctx.arc(ptV.sx, ptV.sy, r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.shadowBlur = 0;
   }
 
-  // Marcar Raices Reales
+  // Marcar Raíces Reales - Rojo neón / Cian neón
   if (res.tipo === "REALES_DISTINTAS" || res.tipo === "RAIZ_DOBLE") {
-    ctx.fillStyle = "#ef4444";
-    res.raices.forEach(r => {
+    res.raices.forEach((r, i) => {
       const ptR = toScreen(r, 0);
+      const isCyan = res.tipo === "REALES_DISTINTAS" && i === 0;
+      ctx.fillStyle = isCyan ? NEON_CYAN : NEON_RED;
+      ctx.shadowColor = isCyan ? NEON_CYAN : NEON_RED;
+      ctx.shadowBlur = 10;
       ctx.beginPath();
-      ctx.arc(ptR.sx, ptR.sy, 5, 0, Math.PI * 2);
+      ctx.arc(ptR.sx, ptR.sy, 6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
     });
   }
 }
@@ -307,10 +433,12 @@ function initModuloC() {
                          `Patrón detectado: <strong>${res.tipo}</strong><br>` +
                          `Descripción Matemática: <strong>${res.descripcion}</strong><br>` +
                          (res.siguienteTermino !== null
-                           ? `Próximo Número Estimado: <strong style="color: var(--accent-green); font-size: 1.15rem;">${res.siguienteTermino}</strong>`
-                           : `<span style="color: var(--accent-orange);">No fue posible predecir con reglas polinómicas simples.</span>`);
+                           ? `Próximo Número Estimado: <strong style="color: var(--neon-green); font-size: 1.15rem;">${res.siguienteTermino}</strong>`
+                           : `<span style="color: var(--neon-red);">No fue posible predecir con reglas polinómicas simples.</span>`);
+      inputSec.classList.remove("error");
     } catch (e) {
-      resSec.innerHTML = `<span style="color: var(--accent-red);">${e.message}</span>`;
+      resSec.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
+      inputSec.classList.add("error");
     }
   }
 
@@ -359,9 +487,9 @@ function initModuloD() {
     });
 
     if (suite.todosAprobados) {
-      summaryBadges.innerHTML = `<span class="badge-status pass">✔ 10/10 PRUEBAS SUPERADAS (${suite.pasados} PASS)</span>`;
+      summaryBadges.innerHTML = `<span class="badge-status pass">✔ ${suite.pasados}/${suite.total} PRUEBAS SUPERADAS</span>`;
     } else {
-      summaryBadges.innerHTML = `<span class="badge-status fail">✖ ${suite.fallados} PRUEBA(S) FALLADA(S) • ${suite.pasados}/10 PASS</span>`;
+      summaryBadges.innerHTML = `<span class="badge-status fail">✖ ${suite.fallados} FALLADA(S) • ${suite.pasados}/${suite.total} PASS</span>`;
     }
   });
 }
