@@ -286,7 +286,7 @@ function initModuloB() {
 
 /**
  * Renderizado de ejes cartesianos y gráfica de f(x) = ax² + bx + c en Canvas
- * Estética: Grid neón, ejes rojo neón, vértice verde neón, raíces cian/rojo neón
+ * Estética: Solo negro, blanco y rojo neón
  */
 function dibujarParabola(canvas, a, b, c, res) {
   if (!canvas) return;
@@ -294,11 +294,11 @@ function dibujarParabola(canvas, a, b, c, res) {
   const W = canvas.width;
   const H = canvas.height;
 
-  // Colores neón
+  // Colores: Solo negro, blanco, rojo neón
   const NEON_RED = "#ff0033";
   const NEON_RED_DIM = "rgba(255, 0, 51, 0.1)";
-  const NEON_GREEN = "#00ff88";
-  const NEON_CYAN = "#00d4ff";
+  const NEON_RED_GLOW = "rgba(255, 0, 51, 0.6)";
+  const WHITE = "#ffffff";
   const BG_DEEP = "#030303";
 
   // Limpiar fondo
@@ -361,10 +361,10 @@ function dibujarParabola(canvas, a, b, c, res) {
 
   ctx.shadowBlur = 0;
 
-  // Curva de la Parábola - Cian neón
-  ctx.strokeStyle = NEON_CYAN;
+  // Curva de la Parábola - Blanco con glow rojo
+  ctx.strokeStyle = WHITE;
   ctx.lineWidth = 2.5;
-  ctx.shadowColor = NEON_CYAN;
+  ctx.shadowColor = NEON_RED;
   ctx.shadowBlur = 8;
   ctx.beginPath();
   let first = true;
@@ -384,13 +384,13 @@ function dibujarParabola(canvas, a, b, c, res) {
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Marcar Vértice - Verde neón con pulso
+  // Marcar Vértice - Rojo neón con pulso
   if (res.vertice) {
     const ptV = toScreen(res.vertice.h, res.vertice.k);
     const pulse = (Math.sin(Date.now() / 300) + 1) / 2; // 0 a 1
     const r = 5 + pulse * 3;
-    ctx.fillStyle = NEON_GREEN;
-    ctx.shadowColor = NEON_GREEN;
+    ctx.fillStyle = NEON_RED;
+    ctx.shadowColor = NEON_RED;
     ctx.shadowBlur = 12 + pulse * 8;
     ctx.beginPath();
     ctx.arc(ptV.sx, ptV.sy, r, 0, Math.PI * 2);
@@ -398,13 +398,12 @@ function dibujarParabola(canvas, a, b, c, res) {
     ctx.shadowBlur = 0;
   }
 
-  // Marcar Raíces Reales - Rojo neón / Cian neón
+  // Marcar Raíces Reales - Rojo neón
   if (res.tipo === "REALES_DISTINTAS" || res.tipo === "RAIZ_DOBLE") {
-    res.raices.forEach((r, i) => {
+    res.raices.forEach((r) => {
       const ptR = toScreen(r, 0);
-      const isCyan = res.tipo === "REALES_DISTINTAS" && i === 0;
-      ctx.fillStyle = isCyan ? NEON_CYAN : NEON_RED;
-      ctx.shadowColor = isCyan ? NEON_CYAN : NEON_RED;
+      ctx.fillStyle = NEON_RED;
+      ctx.shadowColor = NEON_RED;
       ctx.shadowBlur = 10;
       ctx.beginPath();
       ctx.arc(ptR.sx, ptR.sy, 6, 0, Math.PI * 2);
