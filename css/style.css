@@ -132,17 +132,17 @@ body::before {
 
 .badge {
   display: inline-block;
-  background: linear-gradient(135deg, var(--neon-red-dim), var(--neon-red-glow));
+  background: var(--bg-deep);
   color: var(--neon-red);
   padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
+  border-radius: 4px;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   margin-bottom: 0.5rem;
-  border: 1px solid var(--neon-red-dim);
-  box-shadow: 0 0 8px var(--neon-red-dim);
+  border: 2px solid var(--neon-red);
+  box-shadow: 0 0 12px var(--neon-red-dim);
 }
 
 .brand h1 {
