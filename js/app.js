@@ -6,7 +6,7 @@
 import { calcularProbabilidadDados, calcularPartidosTorneo, contarMultiplosMenores, calcularViajesMinimos } from "./modules/bairesdev.js";
 import { resolverCuadratica, evaluarPolinomio } from "./modules/cuadratica.js";
 import { analizarSecuencia, PRESETS_SECUENCIAS } from "./modules/secuencias.js";
-import { ejecutarSuiteCompleta } from "./modules/test-suite.js";
+import { ejecutarSuiteCompleta, generarReporteHTML } from "./modules/test-suite.js";
 
 document.addEventListener("DOMContentLoaded", () => {
   initTabs();
@@ -753,12 +753,24 @@ function initModuloC() {
 }
 
 /* -------------------------------------------------------------
-   MODULO D: SUITE DE PRUEBAS UNITARIAS
+   MODULO D: SUITE DE PRUEBAS UNITARIAS (15 tests + exportar HTML)
 ------------------------------------------------------------- */
 function initModuloD() {
   const btnRun = document.getElementById("btn-run-all-tests");
+  const btnExport = document.getElementById("btn-export-report");
   const tableBody = document.getElementById("test-results-body");
   const summaryBadges = document.getElementById("test-summary-badges");
+
+  // Crear boton exportar si no existe
+  if (!btnExport && btnRun) {
+    const btnExp = document.createElement("button");
+    btnExp.id = "btn-export-report";
+    btnExp.className = "btn btn-primary";
+    btnExp.style.width = "auto";
+    btnExp.style.marginLeft = "1rem";
+    btnExp.textContent = "Exportar Reporte HTML";
+    btnRun.parentElement.appendChild(btnExp);
+  }
 
   btnRun?.addEventListener("click", () => {
     const suite = ejecutarSuiteCompleta();
@@ -785,10 +797,27 @@ function initModuloD() {
       tableBody.appendChild(tr);
     });
 
+    const cascaritaText = suite.cascaritas > 0
+      ? ` • Cascaritas: ${suite.cascaritasOk}/${suite.cascaritas}`
+      : "";
+
     if (suite.todosAprobados) {
-      summaryBadges.innerHTML = `<span class="badge-status pass">✔ ${suite.pasados}/${suite.total} PRUEBAS SUPERADAS</span>`;
+      summaryBadges.innerHTML = `<span class="badge-status pass">✔ ${suite.pasados}/${suite.total} PRUEBAS SUPERADAS${cascaritaText}</span>`;
     } else {
-      summaryBadges.innerHTML = `<span class="badge-status fail">✖ ${suite.fallados} FALLADA(S) • ${suite.pasados}/${suite.total} PASS</span>`;
+      summaryBadges.innerHTML = `<span class="badge-status fail">✖ ${suite.fallados} FALLADA(S) • ${suite.pasados}/${suite.total} PASS${cascaritaText}</span>`;
     }
+  });
+
+  const btnExp = document.getElementById("btn-export-report");
+  btnExp?.addEventListener("click", () => {
+    const suite = ejecutarSuiteCompleta();
+    const html = generarReporteHTML(suite);
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reporte-pruebas-${new Date().toISOString().slice(0,10)}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
   });
 }
