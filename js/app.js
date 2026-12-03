@@ -246,6 +246,42 @@ function initModuloB() {
   const outRaices = document.getElementById("out-raices");
 
   const canvas = document.getElementById("parabola-canvas");
+  const wrapper = canvas.parentElement;
+
+  // Estado del canvas interactivo
+  let viewState = {
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+    isDragging: false,
+    lastMouseX: 0,
+    lastMouseY: 0,
+    hoverX: null,
+    hoverY: null,
+    showTooltip: false
+  };
+
+  // Tooltip element
+  const tooltip = document.createElement("div");
+  tooltip.className = "canvas-tooltip";
+  tooltip.style.cssText = `
+    position: absolute;
+    pointer-events: none;
+    background: rgba(3, 3, 3, 0.95);
+    border: 1px solid var(--neon-red);
+    border-radius: 6px;
+    padding: 0.4rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--neon-red);
+    box-shadow: 0 0 12px rgba(255, 0, 51, 0.4);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    z-index: 10;
+    white-space: nowrap;
+  `;
+  wrapper.style.position = "relative";
+  wrapper.appendChild(tooltip);
 
   function resolverYDibujar() {
     const a = parseFloat(inputA.value);
@@ -289,10 +325,134 @@ function initModuloB() {
       outRaices.textContent = res.descripcion;
     }
 
-    dibujarParabola(canvas, a, b, c, res);
+    // Reset view on new equation
+    viewState.scale = 1;
+    viewState.offsetX = 0;
+    viewState.offsetY = 0;
+
+    dibujarParabola(canvas, a, b, c, res, viewState);
   }
 
   btnResolver?.addEventListener("click", resolverYDibujar);
+
+  // --- Interactividad Canvas ---
+  function getCanvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  function screenToMath(screenX, screenY, a, b, c, res, state) {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    // Base transform (same as dibujarParabola)
+    const centroX = res.vertice ? res.vertice.h : 0;
+    const centroY = res.vertice ? res.vertice.k : 0;
+    const spanX = Math.max(Math.abs(centroX) * 2, 8);
+    const minX = centroX - spanX;
+    const maxX = centroX + spanX;
+    const scaleX = W / (maxX - minX);
+    const originCanvasX = (0 - minX) * scaleX;
+    const originCanvasY = H / 2;
+    const scaleY = H / 20;
+
+    // Apply view state
+    const effScaleX = scaleX * state.scale;
+    const effScaleY = scaleY * 0.4 * state.scale;
+    const effOriginX = originCanvasX + state.offsetX;
+    const effOriginY = originCanvasY + state.offsetY;
+
+    // Inverse transform
+    const mathX = minX + (screenX - effOriginX) / effScaleX;
+    const mathY = centroY - (screenY - effOriginY) / effScaleY;
+
+    return { x: mathX, y: mathY };
+  }
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+    viewState.scale = Math.max(0.3, Math.min(5, viewState.scale * zoomFactor));
+    const res = resolverCuadratica(
+      parseFloat(inputA.value),
+      parseFloat(inputB.value),
+      parseFloat(inputC.value)
+    );
+    dibujarParabola(canvas, parseFloat(inputA.value), parseFloat(inputB.value), parseFloat(inputC.value), res, viewState);
+  }, { passive: false });
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const pt = getCanvasPoint(e);
+    viewState.isDragging = true;
+    viewState.lastMouseX = pt.x;
+    viewState.lastMouseY = pt.y;
+    canvas.style.cursor = "grabbing";
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!viewState.isDragging) return;
+    const pt = getCanvasPoint(e);
+    const dx = pt.x - viewState.lastMouseX;
+    const dy = pt.y - viewState.lastMouseY;
+    viewState.offsetX += dx;
+    viewState.offsetY += dy;
+    viewState.lastMouseX = pt.x;
+    viewState.lastMouseY = pt.y;
+
+    const a = parseFloat(inputA.value);
+    const b = parseFloat(inputB.value);
+    const c = parseFloat(inputC.value);
+    const res = resolverCuadratica(a, b, c);
+    dibujarParabola(canvas, a, b, c, res, viewState);
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (viewState.isDragging) {
+      viewState.isDragging = false;
+      canvas.style.cursor = "crosshair";
+    }
+  });
+
+  canvas.addEventListener("mousemove", (e) => {
+    if (viewState.isDragging) return;
+    const pt = getCanvasPoint(e);
+    const a = parseFloat(inputA.value);
+    const b = parseFloat(inputB.value);
+    const c = parseFloat(inputC.value);
+    const res = resolverCuadratica(a, b, c);
+    const math = screenToMath(pt.x, pt.y, a, b, c, res, viewState);
+    const fx = evaluarPolinomio(a, b, c, math.x);
+
+    viewState.hoverX = math.x;
+    viewState.hoverY = fx;
+    viewState.showTooltip = true;
+
+    tooltip.style.opacity = "1";
+    tooltip.style.left = `${pt.x + 12}px`;
+    tooltip.style.top = `${pt.y - 28}px`;
+    tooltip.textContent = `x: ${math.x.toFixed(3)}  f(x): ${fx.toFixed(3)}`;
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    viewState.showTooltip = false;
+    tooltip.style.opacity = "0";
+  });
+
+  // Doble click para resetear vista
+  canvas.addEventListener("dblclick", () => {
+    viewState.scale = 1;
+    viewState.offsetX = 0;
+    viewState.offsetY = 0;
+    const a = parseFloat(inputA.value);
+    const b = parseFloat(inputB.value);
+    const c = parseFloat(inputC.value);
+    const res = resolverCuadratica(a, b, c);
+    dibujarParabola(canvas, a, b, c, res, viewState);
+  });
 
   // Chips de presets
   const chips = document.querySelectorAll(".presets-row .btn-chip[data-a]");
@@ -312,8 +472,9 @@ function initModuloB() {
 /**
  * Renderizado de ejes cartesianos y gráfica de f(x) = ax² + bx + c en Canvas
  * Estética: Solo negro, blanco y rojo neón
+ * Con soporte para zoom, pan y tooltip
  */
-function dibujarParabola(canvas, a, b, c, res) {
+function dibujarParabola(canvas, a, b, c, res, viewState = { scale: 1, offsetX: 0, offsetY: 0 }) {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const W = canvas.width;
@@ -323,6 +484,7 @@ function dibujarParabola(canvas, a, b, c, res) {
   const NEON_RED = "#ff0033";
   const NEON_RED_DIM = "rgba(255, 0, 51, 0.1)";
   const NEON_RED_GLOW = "rgba(255, 0, 51, 0.6)";
+  const NEON_GREEN = "#00ff88";
   const WHITE = "#ffffff";
   const BG_DEEP = "#030303";
 
@@ -337,33 +499,56 @@ function dibujarParabola(canvas, a, b, c, res) {
   const minX = centroX - spanX;
   const maxX = centroX + spanX;
 
-  // Escala
+  // Escala base
   const scaleX = W / (maxX - minX);
   const originCanvasX = (0 - minX) * scaleX;
   const originCanvasY = H / 2;
   const scaleY = H / 20;
 
+  // Aplicar view state (zoom/pan)
+  const effScaleX = scaleX * viewState.scale;
+  const effScaleY = scaleY * 0.4 * viewState.scale;
+  const effOriginX = originCanvasX + viewState.offsetX;
+  const effOriginY = originCanvasY + viewState.offsetY;
+
   function toScreen(x, y) {
     return {
-      sx: (x - minX) * scaleX,
-      sy: originCanvasY - (y - centroY) * (scaleY * 0.4)
+      sx: (x - minX) * effScaleX + viewState.offsetX + (originCanvasX - (0 - minX) * scaleX),
+      sy: effOriginY - (y - centroY) * effScaleY
     };
   }
 
-  // Grid cartesiano neón tenue
+  // Calcular límites visibles en coordenadas matemáticas
+  const visibleMinX = minX + (-viewState.offsetX) / effScaleX;
+  const visibleMaxX = minX + (W - viewState.offsetX) / effScaleX;
+  const visibleMinY = centroY - (H - viewState.offsetY) / effScaleY;
+  const visibleMaxY = centroY + viewState.offsetY / effScaleY;
+
+  // Grid cartesiano neón tenue - adaptado al zoom
   ctx.strokeStyle = NEON_RED_DIM;
-  ctx.lineWidth = 0.5;
-  const gridStep = 40;
-  for (let i = 0; i <= W; i += gridStep) {
+  ctx.lineWidth = 0.5 / viewState.scale;
+
+  // Espaciado del grid dinámico según zoom
+  const baseGridStep = 1;
+  const gridStep = baseGridStep * Math.max(1, Math.pow(2, Math.floor(Math.log2(1 / viewState.scale))));
+
+  // Líneas verticales
+  const startX = Math.floor(visibleMinX / gridStep) * gridStep;
+  for (let x = startX; x <= visibleMaxX; x += gridStep) {
+    const pt = toScreen(x, 0);
     ctx.beginPath();
-    ctx.moveTo(i, 0);
-    ctx.lineTo(i, H);
+    ctx.moveTo(pt.sx, 0);
+    ctx.lineTo(pt.sx, H);
     ctx.stroke();
   }
-  for (let j = 0; j <= H; j += gridStep) {
+
+  // Líneas horizontales
+  const startY = Math.floor(visibleMinY / gridStep) * gridStep;
+  for (let y = startY; y <= visibleMaxY; y += gridStep) {
+    const pt = toScreen(0, y);
     ctx.beginPath();
-    ctx.moveTo(0, j);
-    ctx.lineTo(W, j);
+    ctx.moveTo(0, pt.sy);
+    ctx.lineTo(W, pt.sy);
     ctx.stroke();
   }
 
@@ -373,18 +558,45 @@ function dibujarParabola(canvas, a, b, c, res) {
   ctx.shadowColor = NEON_RED;
   ctx.shadowBlur = 4;
 
-  // Eje X
-  ctx.beginPath();
-  ctx.moveTo(0, originCanvasY);
-  ctx.lineTo(W, originCanvasY);
-  ctx.stroke();
-  // Eje Y
-  ctx.beginPath();
-  ctx.moveTo(originCanvasX, 0);
-  ctx.lineTo(originCanvasX, H);
-  ctx.stroke();
+  // Eje X (y=0)
+  const yZero = toScreen(0, 0).sy;
+  if (yZero >= 0 && yZero <= H) {
+    ctx.beginPath();
+    ctx.moveTo(0, yZero);
+    ctx.lineTo(W, yZero);
+    ctx.stroke();
+  }
+  // Eje Y (x=0)
+  const xZero = toScreen(0, 0).sx;
+  if (xZero >= 0 && xZero <= W) {
+    ctx.beginPath();
+    ctx.moveTo(xZero, 0);
+    ctx.lineTo(xZero, H);
+    ctx.stroke();
+  }
 
   ctx.shadowBlur = 0;
+
+  // Etiquetas de ejes
+  ctx.fillStyle = NEON_RED;
+  ctx.font = "10px var(--font-mono)";
+  ctx.textAlign = "center";
+  // Marcas en eje X
+  for (let x = startX; x <= visibleMaxX; x += gridStep) {
+    if (x === 0) continue;
+    const pt = toScreen(x, 0);
+    if (pt.sx >= 0 && pt.sx <= W) {
+      ctx.fillText(x.toString(), pt.sx, yZero - 4);
+    }
+  }
+  // Marcas en eje Y
+  for (let y = startY; y <= visibleMaxY; y += gridStep) {
+    if (y === 0) continue;
+    const pt = toScreen(0, y);
+    if (pt.sy >= 0 && pt.sy <= H) {
+      ctx.fillText(y.toString(), xZero + 14, pt.sy + 3);
+    }
+  }
 
   // Curva de la Parábola - Blanco con glow rojo
   ctx.strokeStyle = WHITE;
@@ -394,10 +606,14 @@ function dibujarParabola(canvas, a, b, c, res) {
   ctx.beginPath();
   let first = true;
 
-  const steps = 200;
-  const dx = (maxX - minX) / steps;
-  for (let x = minX; x <= maxX; x += dx) {
+  const steps = 400;
+  const dx = (visibleMaxX - visibleMinX) / steps;
+  for (let x = visibleMinX; x <= visibleMaxX; x += dx) {
     const y = evaluarPolinomio(a, b, c, x);
+    // Clip extreme values
+    if (!Number.isFinite(y) || Math.abs(y) > 1e6) {
+      if (!first) { first = true; continue; }
+    }
     const pt = toScreen(x, y);
     if (first) {
       ctx.moveTo(pt.sx, pt.sy);
@@ -409,32 +625,63 @@ function dibujarParabola(canvas, a, b, c, res) {
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Marcar Vértice - Rojo neón con pulso
+  // Marcar Vértice - Verde neón con pulso
   if (res.vertice) {
     const ptV = toScreen(res.vertice.h, res.vertice.k);
-    const pulse = (Math.sin(Date.now() / 300) + 1) / 2; // 0 a 1
-    const r = 5 + pulse * 3;
-    ctx.fillStyle = NEON_RED;
-    ctx.shadowColor = NEON_RED;
-    ctx.shadowBlur = 12 + pulse * 8;
-    ctx.beginPath();
-    ctx.arc(ptV.sx, ptV.sy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
+    if (ptV.sx >= -20 && ptV.sx <= W + 20 && ptV.sy >= -20 && ptV.sy <= H + 20) {
+      const pulse = (Math.sin(Date.now() / 300) + 1) / 2; // 0 a 1
+      const r = Math.max(4, (5 + pulse * 3) * viewState.scale);
+      ctx.fillStyle = NEON_GREEN;
+      ctx.shadowColor = NEON_GREEN;
+      ctx.shadowBlur = 12 + pulse * 8;
+      ctx.beginPath();
+      ctx.arc(ptV.sx, ptV.sy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Label vértice
+      ctx.fillStyle = NEON_GREEN;
+      ctx.font = "11px var(--font-mono)";
+      ctx.textAlign = "left";
+      ctx.fillText(`V(${res.vertice.h.toFixed(2)}, ${res.vertice.k.toFixed(2)})`, ptV.sx + r + 4, ptV.sy + 4);
+    }
   }
 
   // Marcar Raíces Reales - Rojo neón
   if (res.tipo === "REALES_DISTINTAS" || res.tipo === "RAIZ_DOBLE") {
-    res.raices.forEach((r) => {
+    res.raices.forEach((r, i) => {
       const ptR = toScreen(r, 0);
+      if (ptR.sx >= -20 && ptR.sx <= W + 20 && ptR.sy >= -20 && ptR.sy <= H + 20) {
+        const rSize = Math.max(4, 6 * viewState.scale);
+        ctx.fillStyle = NEON_RED;
+        ctx.shadowColor = NEON_RED;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(ptR.sx, ptR.sy, rSize, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Label raíz
+        ctx.fillStyle = NEON_RED;
+        ctx.font = "11px var(--font-mono)";
+        ctx.textAlign = "left";
+        ctx.fillText(`x${res.tipo === "RAIZ_DOBLE" ? "" : i + 1}=${r.toFixed(3)}`, ptR.sx + rSize + 4, ptR.sy - 4);
+      }
+    });
+  }
+
+  // Tooltip hover point
+  if (viewState.showTooltip && viewState.hoverX !== null) {
+    const ptH = toScreen(viewState.hoverX, viewState.hoverY);
+    if (ptH.sx >= 0 && ptH.sx <= W && ptH.sy >= 0 && ptH.sy <= H) {
       ctx.fillStyle = NEON_RED;
       ctx.shadowColor = NEON_RED;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 8;
       ctx.beginPath();
-      ctx.arc(ptR.sx, ptR.sy, 6, 0, Math.PI * 2);
+      ctx.arc(ptH.sx, ptH.sy, 4, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
-    });
+    }
   }
 }
 
