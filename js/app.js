@@ -74,26 +74,36 @@ function initAtajos() {
     return canvas.__viewState || null;
   }
 
+  // Verifica si el evento proviene de un campo editable (input, textarea, select, contenteditable)
+  function esCampoEditable(target) {
+    if (!target) return false;
+    const tag = target.tagName?.toLowerCase();
+    if (["input", "textarea", "select"].includes(tag)) return true;
+    if (target.isContentEditable) return true;
+    return false;
+  }
+
   document.addEventListener("keydown", (e) => {
     const activePane = document.querySelector(".tab-pane.active");
     const isModuloB = activePane?.id === "tab-modulo-b";
     const canvas = document.getElementById("parabola-canvas");
     const viewState = canvas?.__viewState;
 
-    // Navegación por pestañas (1-4) - siempre funciona
-    if (["1","2","3","4"].includes(e.key) && !e.target.matches("input, textarea, select")) {
+    // Si está en un campo editable, permitir entrada normal (no interceptar teclas)
+    // Excepto: flechas en Módulo B para pan del canvas
+    const enInput = esCampoEditable(e.target);
+    if (enInput && !(isModuloB && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))) {
+      // Permitir Tab para navegación accesible
+      if (e.key === "Tab") return;
+      return; // Deja que el browser maneje la tecla normalmente
+    }
+
+    // Navegación por pestañas (1-4) - solo cuando NO está en input
+    if (["1","2","3","4"].includes(e.key) && !enInput) {
       const tabs = ["tab-modulo-a","tab-modulo-b","tab-modulo-c","tab-modulo-d"];
       activarTab(tabs[parseInt(e.key)-1]);
       mostrarToast(`Pestaña ${e.key}: ${document.querySelector(`.nav-tab[data-tab="${tabs[parseInt(e.key)-1]}"]`)?.textContent}`);
       e.preventDefault();
-      return;
-    }
-
-    // Ignorar resto si está en input (excepto flechas en canvas)
-    const enInput = e.target.matches("input, textarea, select");
-    if (enInput && !(isModuloB && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))) {
-      // Permitir Tab para navegación accesible
-      if (e.key === "Tab") return;
       return;
     }
 
