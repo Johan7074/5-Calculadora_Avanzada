@@ -26,10 +26,12 @@ export const tests = [
     esCascarita: false,
     ejecutar: () => {
       const res = calcularProbabilidadDados(7);
-      const ok = res.casosFavorables === 6 && casiIguales(res.probabilidad, 6 / 36);
+      const ok = res.ok && res.valor.casosFavorables === 6 && casiIguales(res.valor.probabilidad, 6 / 36);
       return {
         pass: ok,
-        detalle: `Esperado: 6/36 (0.1667). Obtenido: ${res.casosFavorables}/${res.casosTotales} (${res.probabilidad.toFixed(4)})`
+        detalle: ok
+          ? `Esperado: 6/36 (0.1667). Obtenido: ${res.valor.casosFavorables}/${res.valor.casosTotales} (${res.valor.probabilidad.toFixed(4)})`
+          : `Error: ${res.error || "Formato inesperado"}`
       };
     }
   },
@@ -40,10 +42,12 @@ export const tests = [
     esCascarita: false,
     ejecutar: () => {
       const res = calcularPartidosTorneo(4);
-      const ok = res === 6;
+      const ok = res.ok && res.valor === 6;
       return {
         pass: ok,
-        detalle: `Esperado: 6 partidos. Obtenido: ${res} partidos.`
+        detalle: ok
+          ? `Esperado: 6 partidos. Obtenido: ${res.valor} partidos.`
+          : `Error: ${res.error || "Formato inesperado"}`
       };
     }
   },
@@ -54,10 +58,12 @@ export const tests = [
     esCascarita: false,
     ejecutar: () => {
       const res = contarMultiplosMenores(904, 3);
-      const ok = res === 301;
+      const ok = res.ok && res.valor === 301;
       return {
         pass: ok,
-        detalle: `Esperado: 301. Obtenido: ${res}.`
+        detalle: ok
+          ? `Esperado: 301. Obtenido: ${res.valor}.`
+          : `Error: ${res.error || "Formato inesperado"}`
       };
     }
   },
@@ -68,10 +74,12 @@ export const tests = [
     esCascarita: false,
     ejecutar: () => {
       const res = calcularViajesMinimos(17, 3);
-      const ok = res === 6;
+      const ok = res.ok && res.valor === 6;
       return {
         pass: ok,
-        detalle: `Esperado: 6 viajes. Obtenido: ${res} viajes.`
+        detalle: ok
+          ? `Esperado: 6 viajes. Obtenido: ${res.valor} viajes.`
+          : `Error: ${res.error || "Formato inesperado"}`
       };
     }
   },
