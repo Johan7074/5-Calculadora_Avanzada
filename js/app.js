@@ -5,7 +5,7 @@
 
 import { calcularProbabilidadDados, calcularPartidosTorneo, contarMultiplosMenores, calcularViajesMinimos } from "./modules/bairesdev.js";
 import { resolverCuadratica, evaluarPolinomio } from "./modules/cuadratica.js";
-import { analizarSecuencia } from "./modules/secuencias.js";
+import { analizarSecuencia, PRESETS_SECUENCIAS } from "./modules/secuencias.js";
 import { ejecutarSuiteCompleta } from "./modules/test-suite.js";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -686,12 +686,38 @@ function dibujarParabola(canvas, a, b, c, res, viewState = { scale: 1, offsetX: 
 }
 
 /* -------------------------------------------------------------
-   MODULO C: DETECTOR DE SECUENCIAS
+   MODULO C: DETECTOR DE SECUENCIAS (con visualizador diferencias)
 ------------------------------------------------------------- */
 function initModuloC() {
   const btnSecuencia = document.getElementById("btn-analizar-secuencia");
   const inputSec = document.getElementById("input-secuencia");
   const resSec = document.getElementById("res-secuencia");
+
+  // Poblar presets desde modulo
+  const presetsRow = document.querySelector("#tab-modulo-c .presets-row");
+  if (presetsRow) {
+    presetsRow.innerHTML = `<span>Presets:</span>`;
+    PRESETS_SECUENCIAS.forEach(p => {
+      const btn = document.createElement("button");
+      btn.className = "btn-chip";
+      btn.setAttribute("data-seq", p.seq);
+      btn.textContent = p.nombre;
+      presetsRow.appendChild(btn);
+    });
+  }
+
+  function renderDiferencias(d1, d2) {
+    if (!d1 || d1.length === 0) return "";
+    let html = `<div style="margin-top:0.75rem;font-size:0.8rem;font-family:var(--font-mono);">
+      <div style="color:var(--neon-cyan);margin-bottom:0.25rem;">Diferencias 1ª (Δ₁):</div>
+      <div style="color:var(--text-main);margin-bottom:0.5rem;">[${d1.map(v => v.toFixed(2)).join(", ")}]</div>`;
+    if (d2 && d2.length > 0) {
+      html += `<div style="color:var(--neon-green);margin-bottom:0.25rem;">Diferencias 2ª (Δ₂):</div>
+        <div style="color:var(--text-main);">[${d2.map(v => v.toFixed(2)).join(", ")}]</div>`;
+    }
+    html += `</div>`;
+    return html;
+  }
 
   function analizar() {
     try {
@@ -700,12 +726,14 @@ function initModuloC() {
         throw new Error("Por favor introduce al menos 3 números válidos separados por comas.");
       }
       const res = analizarSecuencia(raw);
+      const diffHtml = renderDiferencias(res.d1, res.d2);
       resSec.innerHTML = `Secuencia ingresada: <strong>[${raw.join(", ")}]</strong><br>` +
-                         `Patrón detectado: <strong>${res.tipo}</strong><br>` +
-                         `Descripción Matemática: <strong>${res.descripcion}</strong><br>` +
+                         `Patrón detectado: <strong style="color: var(--neon-cyan);">${res.tipo}</strong><br>` +
+                         `Descripción: <strong>${res.descripcion}</strong><br>` +
+                         diffHtml +
                          (res.siguienteTermino !== null
-                           ? `Próximo Número Estimado: <strong style="color: var(--neon-green); font-size: 1.15rem;">${res.siguienteTermino}</strong>`
-                           : `<span style="color: var(--neon-red);">No fue posible predecir con reglas polinómicas simples.</span>`);
+                           ? `Próximo Número: <strong style="color: var(--neon-green); font-size: 1.15rem;">${res.siguienteTermino}</strong>`
+                           : `<span style="color: var(--neon-red);">No fue posible predecir con reglas elementales.</span>`);
       inputSec.classList.remove("error");
     } catch (e) {
       resSec.innerHTML = `<span style="color: var(--neon-red);">${e.message}</span>`;
@@ -715,7 +743,7 @@ function initModuloC() {
 
   btnSecuencia?.addEventListener("click", analizar);
 
-  const chips = document.querySelectorAll(".presets-row .btn-chip[data-seq]");
+  const chips = document.querySelectorAll("#tab-modulo-c .presets-row .btn-chip[data-seq]");
   chips.forEach(chip => {
     chip.addEventListener("click", () => {
       inputSec.value = chip.getAttribute("data-seq");
