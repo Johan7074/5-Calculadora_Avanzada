@@ -41,21 +41,153 @@ function initTabs() {
 }
 
 /* -------------------------------------------------------------
-   ATAJOS DE TECLADO (1-4, H, Enter, Esc)
+   ATAJOS DE TECLADO GLOBALES
+   1-4: pestañas | H: ayuda | Enter: ejecutar | Esc: limpiar
+   T: tema | R: reset canvas | +/-: zoom | F: fullscreen
+   Flechas: pan canvas | Tab: navegación accesible
 ------------------------------------------------------------- */
 function initAtajos() {
+  // Toast visual para feedback de atajos
+  function mostrarToast(mensaje) {
+    const existing = document.querySelector(".atajo-toast");
+    if (existing) existing.remove();
+
+    const toast = document.createElement("div");
+    toast.className = "atajo-toast";
+    toast.textContent = mensaje;
+    toast.style.cssText = `
+      position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      background: var(--bg-card); border: 1px solid var(--neon-red);
+      color: var(--neon-red); padding: 0.5rem 1rem; border-radius: 6px;
+      font-family: var(--font-mono); font-size: 0.75rem;
+      box-shadow: 0 0 16px rgba(255,0,51,0.3); z-index: 1000;
+      animation: fade-in-up 0.2s ease-out;
+    `;
+    document.body.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = "0"; setTimeout(() => toast.remove(), 200); }, 1200);
+  }
+
+  function getCanvasState() {
+    const canvas = document.getElementById("parabola-canvas");
+    if (!canvas) return null;
+    // Acceder al viewState via closure en initModuloB
+    return canvas.__viewState || null;
+  }
+
   document.addEventListener("keydown", (e) => {
-    // Ignorar si está en input/textarea/select
-    if (e.target.matches("input, textarea, select")) return;
+    const activePane = document.querySelector(".tab-pane.active");
+    const isModuloB = activePane?.id === "tab-modulo-b";
+    const canvas = document.getElementById("parabola-canvas");
+    const viewState = canvas?.__viewState;
+
+    // Navegación por pestañas (1-4) - siempre funciona
+    if (["1","2","3","4"].includes(e.key) && !e.target.matches("input, textarea, select")) {
+      const tabs = ["tab-modulo-a","tab-modulo-b","tab-modulo-c","tab-modulo-d"];
+      activarTab(tabs[parseInt(e.key)-1]);
+      mostrarToast(`Pestaña ${e.key}: ${document.querySelector(`.nav-tab[data-tab="${tabs[parseInt(e.key)-1]}"]`)?.textContent}`);
+      e.preventDefault();
+      return;
+    }
+
+    // Ignorar resto si está en input (excepto flechas en canvas)
+    const enInput = e.target.matches("input, textarea, select");
+    if (enInput && !(isModuloB && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))) {
+      // Permitir Tab para navegación accesible
+      if (e.key === "Tab") return;
+      return;
+    }
 
     switch (e.key.toLowerCase()) {
-      case "1": activarTab("tab-modulo-a"); break;
-      case "2": activarTab("tab-modulo-b"); break;
-      case "3": activarTab("tab-modulo-c"); break;
-      case "4": activarTab("tab-modulo-d"); break;
-      case "h": toggleHelpModal(); break;
-      case "enter": clickBotonActivo(); break;
-      case "escape": limpiarFormularios(); break;
+      case "h":
+        toggleHelpModal();
+        mostrarToast("Ayuda: " + (document.getElementById("help-modal")?.classList.contains("active") ? "abierta" : "cerrada"));
+        break;
+
+      case "enter":
+        clickBotonActivo();
+        mostrarToast("Ejecutar acción principal");
+        break;
+
+      case "escape":
+        limpiarFormularios();
+        if (document.getElementById("help-modal")?.classList.contains("active")) {
+          document.getElementById("help-modal").classList.remove("active");
+        }
+        mostrarToast("Formularios limpiados");
+        break;
+
+      // Atajos específicos Módulo B (Canvas)
+      case "r":
+        if (isModuloB && viewState) {
+          viewState.scale = 1; viewState.offsetX = 0; viewState.offsetY = 0;
+          const a = parseFloat(document.getElementById("coef-a").value);
+          const b = parseFloat(document.getElementById("coef-b").value);
+          const c = parseFloat(document.getElementById("coef-c").value);
+          const res = resolverCuadratica(a, b, c);
+          dibujarParabola(canvas, a, b, c, res, viewState);
+          mostrarToast("Vista canvas reiniciada");
+        }
+        break;
+
+      case "+":
+      case "=":
+        if (isModuloB && viewState) {
+          viewState.scale = Math.min(5, viewState.scale * 1.2);
+          const a = parseFloat(document.getElementById("coef-a").value);
+          const b = parseFloat(document.getElementById("coef-b").value);
+          const c = parseFloat(document.getElementById("coef-c").value);
+          const res = resolverCuadratica(a, b, c);
+          dibujarParabola(canvas, a, b, c, res, viewState);
+          mostrarToast(`Zoom: ${(viewState.scale*100).toFixed(0)}%`);
+        }
+        break;
+
+      case "-":
+      case "_":
+        if (isModuloB && viewState) {
+          viewState.scale = Math.max(0.3, viewState.scale / 1.2);
+          const a = parseFloat(document.getElementById("coef-a").value);
+          const b = parseFloat(document.getElementById("coef-b").value);
+          const c = parseFloat(document.getElementById("coef-c").value);
+          const res = resolverCuadratica(a, b, c);
+          dibujarParabola(canvas, a, b, c, res, viewState);
+          mostrarToast(`Zoom: ${(viewState.scale*100).toFixed(0)}%`);
+        }
+        break;
+
+      case "f":
+        if (isModuloB && canvas) {
+          if (document.fullscreenElement === canvas) {
+            document.exitFullscreen();
+            mostrarToast("Pantalla completa: desactivada");
+          } else {
+            canvas.requestFullscreen();
+            mostrarToast("Pantalla completa: activada");
+          }
+        }
+        break;
+
+      // Pan con flechas en Módulo B
+      case "arrowup":
+      case "arrowdown":
+      case "arrowleft":
+      case "arrowright":
+        if (isModuloB && viewState) {
+          const step = 20 / viewState.scale;
+          switch(e.key) {
+            case "ArrowUp": viewState.offsetY += step; break;
+            case "ArrowDown": viewState.offsetY -= step; break;
+            case "ArrowLeft": viewState.offsetX += step; break;
+            case "ArrowRight": viewState.offsetX -= step; break;
+          }
+          const a = parseFloat(document.getElementById("coef-a").value);
+          const b = parseFloat(document.getElementById("coef-b").value);
+          const c = parseFloat(document.getElementById("coef-c").value);
+          const res = resolverCuadratica(a, b, c);
+          dibujarParabola(canvas, a, b, c, res, viewState);
+          e.preventDefault();
+        }
+        break;
     }
   });
 }
@@ -260,6 +392,8 @@ function initModuloB() {
     hoverY: null,
     showTooltip: false
   };
+  // Exponer para atajos globales
+  canvas.__viewState = viewState;
 
   // Tooltip element
   const tooltip = document.createElement("div");
