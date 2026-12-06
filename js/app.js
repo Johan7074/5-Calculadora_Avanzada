@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initModuloC();
   initModuloD();
   initAtajos();
-  initHelpModal();
 });
 
 /* -------------------------------------------------------------
@@ -74,12 +73,26 @@ function initAtajos() {
     return canvas.__viewState || null;
   }
 
-  // Verifica si el evento proviene de un campo editable (input, textarea, select, contenteditable)
-  function esCampoEditable(target) {
-    if (!target) return false;
-    const tag = target.tagName?.toLowerCase();
-    if (["input", "textarea", "select"].includes(tag)) return true;
-    if (target.isContentEditable) return true;
+  // Verifica si el usuario está editando un campo (input, textarea, select, contenteditable)
+  // Usa tanto e.target como document.activeElement para máxima compatibilidad
+  function estaEnCampoEditable(e) {
+    const target = e.target;
+    const active = document.activeElement;
+
+    // Verificar target del evento
+    if (target) {
+      const tag = target.tagName?.toLowerCase();
+      if (["input", "textarea", "select"].includes(tag)) return true;
+      if (target.isContentEditable) return true;
+    }
+
+    // Verificar elemento activo (foco actual) - más confiable para edición
+    if (active && active !== document.body && active !== document.documentElement) {
+      const tag = active.tagName?.toLowerCase();
+      if (["input", "textarea", "select"].includes(tag)) return true;
+      if (active.isContentEditable) return true;
+    }
+
     return false;
   }
 
@@ -89,12 +102,10 @@ function initAtajos() {
     const canvas = document.getElementById("parabola-canvas");
     const viewState = canvas?.__viewState;
 
-    // Si está en un campo editable, permitir entrada normal (no interceptar teclas)
-    // Excepto: flechas en Módulo B para pan del canvas
-    const enInput = esCampoEditable(e.target);
-    if (enInput && !(isModuloB && ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key))) {
-      // Permitir Tab para navegación accesible
-      if (e.key === "Tab") return;
+    // Si está en un campo editable, SIEMPRE permitir entrada normal (no interceptar teclas)
+    // Esto evita que atajos como flechas, Enter, Escape, etc. bloqueen la edición en inputs
+    const enInput = estaEnCampoEditable(e);
+    if (enInput) {
       return; // Deja que el browser maneje la tecla normalmente
     }
 
@@ -108,11 +119,6 @@ function initAtajos() {
     }
 
     switch (e.key.toLowerCase()) {
-      case "h":
-        toggleHelpModal();
-        mostrarToast("Ayuda: " + (document.getElementById("help-modal")?.classList.contains("active") ? "abierta" : "cerrada"));
-        break;
-
       case "enter":
         clickBotonActivo();
         mostrarToast("Ejecutar acción principal");
@@ -120,9 +126,6 @@ function initAtajos() {
 
       case "escape":
         limpiarFormularios();
-        if (document.getElementById("help-modal")?.classList.contains("active")) {
-          document.getElementById("help-modal").classList.remove("active");
-        }
         mostrarToast("Formularios limpiados");
         break;
 
@@ -228,30 +231,6 @@ function limpiarFormularios() {
 
   // Limpiar inputs de error
   activePane.querySelectorAll("input.error").forEach(el => el.classList.remove("error"));
-}
-
-/* -------------------------------------------------------------
-   HELP MODAL
-------------------------------------------------------------- */
-function initHelpModal() {
-  const modal = document.getElementById("help-modal");
-  const btnOpen = document.getElementById("btn-help");
-  const btnClose = document.getElementById("help-modal-close");
-
-  if (!modal || !btnOpen || !btnClose) return;
-
-  btnOpen.addEventListener("click", toggleHelpModal);
-  btnClose.addEventListener("click", () => modal.classList.remove("active"));
-
-  // Cerrar click fuera
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) modal.classList.remove("active");
-  });
-}
-
-function toggleHelpModal() {
-  const modal = document.getElementById("help-modal");
-  if (modal) modal.classList.toggle("active");
 }
 
 /* -------------------------------------------------------------
