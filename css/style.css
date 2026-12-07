@@ -151,20 +151,37 @@ body {
 
 .student-info {
   background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
+  border: 2px solid var(--neon-red);
   padding: 0.75rem 1.25rem;
   border-radius: 8px;
   font-size: 0.85rem;
-  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+  box-shadow: 0 0 16px var(--neon-red-dim), 0 0 32px var(--neon-red-glow);
+  transition: box-shadow var(--transition-base), border-color var(--transition-base);
 }
 .student-info:hover {
-  border-color: var(--neon-red-dim);
-  box-shadow: 0 0 12px var(--neon-red-dim);
+  border-color: var(--neon-red-bright);
+  box-shadow: 0 0 24px var(--neon-red-glow), 0 0 48px var(--neon-red-dim);
 }
 
 .info-tag { margin-bottom: 0.25rem; }
 .info-tag strong { color: var(--neon-red); }
 .placeholder { color: var(--text-muted); font-family: var(--font-mono); font-size: 0.8rem; }
+.student-name {
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-shadow: 0 0 8px var(--neon-red-glow), 0 0 16px var(--neon-red-dim);
+}
+.repo-link {
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-decoration: none;
+  border-bottom: 1px dashed transparent;
+  transition: border-color var(--transition-base), color var(--transition-base);
+  text-shadow: 0 0 8px var(--neon-red-glow), 0 0 16px var(--neon-red-dim);
+}
+.repo-link:hover { color: var(--neon-red); border-bottom-color: var(--neon-red); }
 
 
 /* Nav Tabs */

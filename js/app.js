@@ -641,45 +641,73 @@ function dibujarParabola(canvas, a, b, c, res, viewState = { scale: 1, offsetX: 
     };
   }
 
-  // Calcular límites visibles en coordenadas matemáticas
+  // Calcular límites visibles en coordenadas matemáticas (inverso de toScreen)
+  // toScreen: sy = effOriginY - (y - centroY) * effScaleY
+  // => y = centroY - (sy - effOriginY) / effScaleY
+  // effOriginY = originCanvasY + viewState.offsetY = H/2 + viewState.offsetY
   const visibleMinX = minX + (-viewState.offsetX) / effScaleX;
   const visibleMaxX = minX + (W - viewState.offsetX) / effScaleX;
-  const visibleMinY = centroY - (H - viewState.offsetY) / effScaleY;
-  const visibleMaxY = centroY + viewState.offsetY / effScaleY;
+  const visibleMaxY = centroY + effOriginY / effScaleY;      // sy=0 (arriba pantalla)
+  const visibleMinY = centroY - (H - effOriginY) / effScaleY; // sy=H (abajo pantalla)
 
-  // Grid cartesiano neón tenue - adaptado al zoom
-  ctx.strokeStyle = NEON_RED_DIM;
+  // Grid cartesiano blanco visible - adaptado al zoom
+  const GRID_COLOR = "rgba(255, 255, 255, 0.12)";
+  const GRID_COLOR_STRONG = "rgba(255, 255, 255, 0.25)";
   ctx.lineWidth = 0.5 / viewState.scale;
 
   // Espaciado del grid dinámico según zoom
   const baseGridStep = 1;
-  const gridStep = baseGridStep * Math.max(1, Math.pow(2, Math.floor(Math.log2(1 / viewState.scale))));
+  const gridStepX = baseGridStep * Math.max(1, Math.pow(2, Math.floor(Math.log2(1 / viewState.scale))));
 
-  // Líneas verticales
-  const startX = Math.floor(visibleMinX / gridStep) * gridStep;
-  for (let x = startX; x <= visibleMaxX; x += gridStep) {
+  // Para Y: el escalado visual es 0.4x (effScaleY = effScaleX * 0.4 aprox)
+  // Para que el espaciado VISUAL coincida con X: gridStepY * 0.4 = gridStepX
+  // => gridStepY = gridStepX / 0.4 = gridStepX * 2.5
+  // Pero queremos pasos "bonitos" (1, 2, 5, 10...) para las etiquetas
+  const idealStepY = gridStepX * 2.5;
+  const niceSteps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+  const gridStepY = niceSteps.find(s => s >= idealStepY) || niceSteps[niceSteps.length - 1];
+
+  // Líneas verticales del grid
+  const startX = Math.floor(visibleMinX / gridStepX) * gridStepX;
+  for (let x = startX; x <= visibleMaxX; x += gridStepX) {
     const pt = toScreen(x, 0);
+    // Línea más fuerte en x=0 (eje Y)
+    if (x === 0) {
+      ctx.strokeStyle = GRID_COLOR_STRONG;
+      ctx.lineWidth = 1 / viewState.scale;
+    } else {
+      ctx.strokeStyle = GRID_COLOR;
+      ctx.lineWidth = 0.5 / viewState.scale;
+    }
     ctx.beginPath();
     ctx.moveTo(pt.sx, 0);
     ctx.lineTo(pt.sx, H);
     ctx.stroke();
   }
 
-  // Líneas horizontales
-  const startY = Math.floor(visibleMinY / gridStep) * gridStep;
-  for (let y = startY; y <= visibleMaxY; y += gridStep) {
+  // Líneas horizontales del grid
+  const startY = Math.floor(visibleMinY / gridStepY) * gridStepY;
+  for (let y = startY; y <= visibleMaxY; y += gridStepY) {
     const pt = toScreen(0, y);
+    // Línea más fuerte en y=0 (eje X)
+    if (y === 0) {
+      ctx.strokeStyle = GRID_COLOR_STRONG;
+      ctx.lineWidth = 1 / viewState.scale;
+    } else {
+      ctx.strokeStyle = GRID_COLOR;
+      ctx.lineWidth = 0.5 / viewState.scale;
+    }
     ctx.beginPath();
     ctx.moveTo(0, pt.sy);
     ctx.lineTo(W, pt.sy);
     ctx.stroke();
   }
 
-  // Ejes X e Y - Rojo neón
-  ctx.strokeStyle = NEON_RED;
-  ctx.lineWidth = 1.5;
-  ctx.shadowColor = NEON_RED;
-  ctx.shadowBlur = 4;
+  // Ejes X e Y - Blanco puro (más visible)
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "#ffffff";
+  ctx.shadowBlur = 6;
 
   // Eje X (y=0)
   const yZero = toScreen(0, 0).sy;
@@ -700,24 +728,50 @@ function dibujarParabola(canvas, a, b, c, res, viewState = { scale: 1, offsetX: 
 
   ctx.shadowBlur = 0;
 
-  // Etiquetas de ejes
-  ctx.fillStyle = NEON_RED;
+  // Etiquetas de ejes - Blancas
+  ctx.fillStyle = "#ffffff";
   ctx.font = "10px var(--font-mono)";
+  ctx.textBaseline = "middle";
+
+  // Marcas en eje X (abajo del eje)
   ctx.textAlign = "center";
-  // Marcas en eje X
-  for (let x = startX; x <= visibleMaxX; x += gridStep) {
+  for (let x = startX; x <= visibleMaxX; x += gridStepX) {
     if (x === 0) continue;
     const pt = toScreen(x, 0);
     if (pt.sx >= 0 && pt.sx <= W) {
-      ctx.fillText(x.toString(), pt.sx, yZero - 4);
+      // Posición Y: un poco abajo del eje X
+      const labelY = (yZero >= 0 && yZero <= H) ? yZero + 16 : H - 8;
+      ctx.fillText(x.toString(), pt.sx, labelY);
     }
   }
-  // Marcas en eje Y
-  for (let y = startY; y <= visibleMaxY; y += gridStep) {
-    if (y === 0) continue;
-    const pt = toScreen(0, y);
-    if (pt.sy >= 0 && pt.sy <= H) {
-      ctx.fillText(y.toString(), xZero + 14, pt.sy + 3);
+
+  // Marcas en eje Y - Junto a la línea del eje Y (x=0 en coordenadas matemáticas)
+  // xZero es la posición en pantalla del eje Y
+  const yAxisVisible = xZero >= 0 && xZero <= W;
+
+  if (yAxisVisible) {
+    // Eje Y visible: etiquetas a la izquierda de la línea del eje
+    ctx.textAlign = "right";
+    const yLabelX = xZero - 8; // 8px a la izquierda del eje Y
+
+    for (let y = startY; y <= visibleMaxY; y += gridStepY) {
+      if (y === 0) continue;
+      const pt = toScreen(0, y);
+      if (pt.sy >= 10 && pt.sy <= H - 10) {
+        ctx.fillText(y.toString(), yLabelX, pt.sy);
+      }
+    }
+  } else {
+    // Eje Y fuera de pantalla: etiquetas en el borde más cercano (izquierdo o derecho)
+    ctx.textAlign = xZero < 0 ? "left" : "right";
+    const yLabelX = xZero < 0 ? 18 : W - 18;
+
+    for (let y = startY; y <= visibleMaxY; y += gridStepY) {
+      if (y === 0) continue;
+      const pt = toScreen(0, y);
+      if (pt.sy >= 10 && pt.sy <= H - 10) {
+        ctx.fillText(y.toString(), yLabelX, pt.sy);
+      }
     }
   }
 
