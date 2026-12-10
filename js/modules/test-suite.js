@@ -132,7 +132,7 @@ export const tests = [
   {
     id: 8,
     nombre: "Cascarita 1: Cancelacion catastrofica (a=1, b=10^8, c=1)",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       const a = 1, b = 1e8, c = 1;
@@ -152,7 +152,7 @@ export const tests = [
   {
     id: 9,
     nombre: "Cascarita 2: Ecuacion cuadratica degenerada (a=0, 4x - 8 = 0)",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       const res = resolverCuadratica(0, 4, -8);
@@ -168,7 +168,7 @@ export const tests = [
   {
     id: 10,
     nombre: "Cascarita 3: Comparacion segura IEEE-754 (2.80 / 8.75 * 100)",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       const calculo = (2.80 / 8.75) * 100;
@@ -185,7 +185,7 @@ export const tests = [
   {
     id: 11,
     nombre: "Cascarita 4: Desbordamiento (overflow) en calculo grande",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       // 1e154 * 1e154 = 1e308 ~ limite double, 1e155 * 1e155 = Infinity
@@ -203,7 +203,7 @@ export const tests = [
   {
     id: 12,
     nombre: "Cascarita 5: Subdesbordamiento (underflow) a cero",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       // 1e-300 * 1e-300 = 1e-600 -> underflow a 0
@@ -221,7 +221,7 @@ export const tests = [
   {
     id: 13,
     nombre: "Cascarita 6: Precision decimal (0.1 + 0.2 !== 0.3)",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       const suma = 0.1 + 0.2;
@@ -236,7 +236,7 @@ export const tests = [
   {
     id: 14,
     nombre: "Cascarita 7: No asociatividad de suma flotante",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       // Demostración correcta: (a + b) + c !== a + (b + c)
@@ -256,7 +256,7 @@ export const tests = [
   {
     id: 15,
     nombre: "Cascarita 8: Redondeo bancario (toFixed comportamiento)",
-    categoria: "Precision Numerica",
+    categoria: "Precisión",
     esCascarita: true,
     ejecutar: () => {
       // toFixed() debería usar redondeo bancario (RoundHalfEven) según especificación ECMAScript

@@ -473,13 +473,51 @@ canvas { width: 100%; height: auto; max-width: 520px; display: block; }
 .badge-status.fail { background: linear-gradient(135deg, rgba(255,0,51,0.2), rgba(255,0,51,0.1)); color: var(--neon-red); border: 1px solid var(--neon-red); box-shadow: 0 0 12px rgba(255,0,51,0.3); }
 
 .table-responsive { overflow-x: auto; }
-.test-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-.test-table th, .test-table td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+.test-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; table-layout: fixed; }
+.test-table th, .test-table td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid var(--border-subtle); border-right: 1px solid var(--border-subtle); }
+.test-table th:last-child, .test-table td:last-child { border-right: none; }
 .test-table th { background: var(--bg-input); color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; }
 .test-table tr { transition: background var(--transition-base); }
 .test-table tr:hover { background: var(--bg-hover); }
-.tag-cat { font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 4px; background: var(--neon-red-dim); color: var(--neon-red); border: 1px solid var(--neon-red-dim); }
-.tag-cat.trap { background: rgba(255, 158, 11, 0.15); color: #f59e0b; border-color: rgba(255, 158, 11, 0.2); }
+
+/* Tags de categoría - ANCHO FIJO GARANTIZADO */
+.tag-cat {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background: var(--neon-red-dim);
+  color: var(--neon-red);
+  border: 1px solid var(--neon-red-dim);
+  white-space: nowrap;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  box-sizing: border-box;
+  margin: 0 auto;
+}
+
+/* Forzar ancho en columna 3 (categoría) */
+.test-table th:nth-child(3),
+.test-table td:nth-child(3) {
+  width: 140px !important;
+  min-width: 140px !important;
+  max-width: 140px !important;
+  text-align: center !important;
+  padding-left: 0.25rem !important;
+  padding-right: 0.25rem !important;
+}
+
+/* Columna 4 (estado) */
+.test-table th:nth-child(4),
+.test-table td:nth-child(4) {
+  width: 90px !important;
+  min-width: 90px !important;
+  max-width: 90px !important;
+  text-align: center !important;
+}
+
+.tag-cat.trap { background: var(--neon-red-dim); color: var(--neon-red); border-color: var(--neon-red-dim); }
 .badge-pass { color: var(--neon-red); font-weight: 700; }
 .badge-fail { color: var(--neon-red); font-weight: 700; }
 .empty-state { text-align: center; color: var(--text-muted); padding: 2.5rem !important; }

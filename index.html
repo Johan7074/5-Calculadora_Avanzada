@@ -76,6 +76,93 @@
           <button class="btn btn-primary" id="btn-calc-botellas">Calcular Viajes</button>
           <div class="result-box" id="res-botellas">Esperando calculo...</div>
         </div>
+
+        <!-- NUEVOS EJERCICIOS 5-12 -->
+        <div class="card">
+          <div class="card-header"><span class="card-num">05</span><h3>Edades Relativas</h3></div>
+          <p class="card-desc">Pablo tiene edad actual k veces su hermana. ¿Cuándo será m veces?</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-edad-pablo">Edad Pablo:</label><input type="number" id="input-edad-pablo" value="20" min="1"></div>
+            <div class="form-group"><label for="input-edad-k">Razón actual (k):</label><input type="number" id="input-edad-k" value="4" min="2"></div>
+          </div>
+          <div class="form-group"><label for="input-edad-m">Razón futura (m, default 2):</label><input type="number" id="input-edad-m" value="2" min="2"></div>
+          <button class="btn btn-primary" id="btn-calc-edad">Calcular Edad Futura</button>
+          <div class="result-box" id="res-edad">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">06</span><h3>Recipiente y Contenido</h3></div>
+          <p class="card-desc">Peso recipiente vacio desde peso lleno y peso a fraccion f.</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-rec-lleno">Peso Lleno (g):</label><input type="number" id="input-rec-lleno" value="780" step="0.1" min="1"></div>
+            <div class="form-group"><label for="input-rec-parcial">Peso Parcial (g):</label><input type="number" id="input-rec-parcial" value="590" step="0.1" min="0"></div>
+          </div>
+          <div class="form-group"><label for="input-rec-fraccion">Fracción llenado (0-1):</label><input type="number" id="input-rec-fraccion" value="0.5" step="0.1" min="0.1" max="0.9"></div>
+          <button class="btn btn-primary" id="btn-calc-recipiente">Calcular Peso Vacío</button>
+          <div class="result-box" id="res-recipiente">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">07</span><h3>Ingreso por Elasticidad</h3></div>
+          <p class="card-desc">Diferencia neta de ingresos (q*p) entre dos periodos en dólares.</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-ing-q1">Cant. Periodo 1:</label><input type="number" id="input-ing-q1" value="20" min="0"></div>
+            <div class="form-group"><label for="input-ing-p1">Precio 1 (cent):</label><input type="number" id="input-ing-p1" value="10" min="1"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label for="input-ing-q2">Cant. Periodo 2:</label><input type="number" id="input-ing-q2" value="15" min="0"></div>
+            <div class="form-group"><label for="input-ing-p2">Precio 2 (cent):</label><input type="number" id="input-ing-p2" value="20" min="1"></div>
+          </div>
+          <button class="btn btn-primary" id="btn-calc-ingreso">Calcular Diferencia</button>
+          <div class="result-box" id="res-ingreso">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">08</span><h3>Porcentaje de Aumento</h3></div>
+          <p class="card-desc">Incremento porcentual exacto: ((v2 - v1) / v1) * 100.</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-pct-v1">Valor Inicial:</label><input type="number" id="input-pct-v1" value="40" min="1"></div>
+            <div class="form-group"><label for="input-pct-v2">Valor Final:</label><input type="number" id="input-pct-v2" value="43" step="0.1"></div>
+          </div>
+          <button class="btn btn-primary" id="btn-calc-porcentaje">Calcular Porcentaje</button>
+          <div class="result-box" id="res-porcentaje">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">09</span><h3>Cuotas vs Contado</h3></div>
+          <p class="card-desc">Ahorro pagando al contado vs financiado: n*cuota - contado.</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-cuotas-n">N° Cuotas:</label><input type="number" id="input-cuotas-n" value="12" min="1"></div>
+            <div class="form-group"><label for="input-cuotas-monto">Monto Cuota:</label><input type="number" id="input-cuotas-monto" value="88" step="0.1" min="0"></div>
+          </div>
+          <div class="form-group"><label for="input-cuotas-contado">Precio Contado:</label><input type="number" id="input-cuotas-contado" value="780" step="0.1" min="1"></div>
+          <button class="btn btn-primary" id="btn-calc-cuotas">Calcular Ahorro</button>
+          <div class="result-box" id="res-cuotas">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">10</span><h3>Elemento Intruso</h3></div>
+          <p class="card-desc">Detecta el número que NO es divisible por el divisor dado.</p>
+          <div class="form-group"><label for="input-intruso-lista">Números (coma):</label><input type="text" id="input-intruso-lista" value="12, 24, 9, 3, 300, 39, 2"></div>
+          <div class="form-group"><label for="input-intruso-div">Divisor:</label><input type="number" id="input-intruso-div" value="3" min="2"></div>
+          <button class="btn btn-primary" id="btn-calc-intruso">Detectar Intruso</button>
+          <div class="result-box" id="res-intruso">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">11</span><h3>Dimensiones Rectangulares</h3></div>
+          <p class="card-desc">Largo y ancho desde perímetro y área (sistema cuadrático).</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-rect-per">Perímetro:</label><input type="number" id="input-rect-per" value="30" min="1"></div>
+            <div class="form-group"><label for="input-rect-area">Área:</label><input type="number" id="input-rect-area" value="50" min="1"></div>
+          </div>
+          <button class="btn btn-primary" id="btn-calc-rect">Calcular Dimensiones</button>
+          <div class="result-box" id="res-rect">Esperando calculo...</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-num">12</span><h3>MCD y MCM (Euclides)</h3></div>
+          <p class="card-desc">Máximo Común Divisor y Mínimo Común Múltiplo via Euclides.</p>
+          <div class="form-row">
+            <div class="form-group"><label for="input-mcd-a">Número a:</label><input type="number" id="input-mcd-a" value="24" min="1"></div>
+            <div class="form-group"><label for="input-mcd-b">Número b:</label><input type="number" id="input-mcd-b" value="36" min="1"></div>
+          </div>
+          <button class="btn btn-primary" id="btn-calc-mcd">Calcular MCD/MCM</button>
+          <div class="result-box" id="res-mcd">Esperando calculo...</div>
+        </div>
       </div>
     </section>
 

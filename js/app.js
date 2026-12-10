@@ -3,7 +3,20 @@
  * Estética: Negro Profundo + Rojo Neón
  */
 
-import { calcularProbabilidadDados, calcularPartidosTorneo, contarMultiplosMenores, calcularViajesMinimos } from "./modules/bairesdev.js";
+import {
+  calcularProbabilidadDados,
+  calcularPartidosTorneo,
+  contarMultiplosMenores,
+  calcularViajesMinimos,
+  calcularEdadFuturaPablo,
+  calcularPesoRecipienteVacio,
+  calcularDiferenciaIngresoDolares,
+  calcularPorcentajeAumento,
+  calcularAhorroAlContado,
+  detectarElementoIntruso,
+  calcularDimensionesRectangulo,
+  calcularMCDyMCM
+} from "./modules/bairesdev.js";
 import { resolverCuadratica, evaluarPolinomio } from "./modules/cuadratica.js";
 import { analizarSecuencia, PRESETS_SECUENCIAS } from "./modules/secuencias.js";
 import { ejecutarSuiteCompleta, generarReporteHTML } from "./modules/test-suite.js";
@@ -118,6 +131,22 @@ function initAtajos() {
       return;
     }
 
+    // Navegación entre módulos con flechas IZQUIERDA/DERECHA (global, excepto en inputs)
+    if (["ArrowLeft", "ArrowRight"].includes(e.key) && !enInput) {
+      const tabs = ["tab-modulo-a","tab-modulo-b","tab-modulo-c","tab-modulo-d"];
+      const activeIdx = tabs.indexOf(activePane?.id);
+      if (activeIdx !== -1) {
+        let newIdx = activeIdx;
+        if (e.key === "ArrowLeft") newIdx = (activeIdx - 1 + tabs.length) % tabs.length;
+        if (e.key === "ArrowRight") newIdx = (activeIdx + 1) % tabs.length;
+        activarTab(tabs[newIdx]);
+        const tabName = document.querySelector(`.nav-tab[data-tab="${tabs[newIdx]}"]`)?.textContent;
+        mostrarToast(`Módulo: ${tabName}`);
+        e.preventDefault();
+        return;
+      }
+    }
+
     switch (e.key.toLowerCase()) {
       case "enter":
         clickBotonActivo();
@@ -125,8 +154,9 @@ function initAtajos() {
         break;
 
       case "escape":
-        limpiarFormularios();
-        mostrarToast("Formularios limpiados");
+        // ESC: volver al Módulo A (inicio)
+        activarTab("tab-modulo-a");
+        mostrarToast("Inicio: Módulo A - Retos Lógicos BairesDev");
         break;
 
       // Atajos específicos Módulo B (Canvas)
@@ -177,28 +207,6 @@ function initAtajos() {
             canvas.requestFullscreen();
             mostrarToast("Pantalla completa: activada");
           }
-        }
-        break;
-
-      // Pan con flechas en Módulo B
-      case "arrowup":
-      case "arrowdown":
-      case "arrowleft":
-      case "arrowright":
-        if (isModuloB && viewState) {
-          const step = 20 / viewState.scale;
-          switch(e.key) {
-            case "ArrowUp": viewState.offsetY += step; break;
-            case "ArrowDown": viewState.offsetY -= step; break;
-            case "ArrowLeft": viewState.offsetX += step; break;
-            case "ArrowRight": viewState.offsetX -= step; break;
-          }
-          const a = parseFloat(document.getElementById("coef-a").value);
-          const b = parseFloat(document.getElementById("coef-b").value);
-          const c = parseFloat(document.getElementById("coef-c").value);
-          const res = resolverCuadratica(a, b, c);
-          dibujarParabola(canvas, a, b, c, res, viewState);
-          e.preventDefault();
         }
         break;
     }
@@ -347,6 +355,257 @@ function initModuloA() {
       renderResultado(resBotellas, inputTotal, false, null, res.error);
       inputTotal.classList.add("error");
       inputCap.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 5: Edades Relativas ----------
+  const btnEdad = document.getElementById("btn-calc-edad");
+  const inputEdadPablo = document.getElementById("input-edad-pablo");
+  const inputEdadK = document.getElementById("input-edad-k");
+  const inputEdadM = document.getElementById("input-edad-m");
+  const resEdad = document.getElementById("res-edad");
+  limpiarErrorAlEscribir(inputEdadPablo, resEdad);
+  limpiarErrorAlEscribir(inputEdadK, resEdad);
+  limpiarErrorAlEscribir(inputEdadM, resEdad);
+
+  btnEdad?.addEventListener("click", () => {
+    const edad = parseInt(inputEdadPablo.value, 10);
+    const k = parseInt(inputEdadK.value, 10);
+    const m = parseInt(inputEdadM.value, 10);
+    const res = calcularEdadFuturaPablo(edad, k, m);
+    if (res.ok) {
+      const edadHermana = edad / k;
+      const t = res.valor - edad;
+      renderResultado(resEdad, inputEdadPablo, true,
+        `Edad actual Pablo: <strong>${edad}</strong> (Hermana: ${edadHermana})<br>` +
+        `Razón actual: <strong>${k}x</strong> → Razón objetivo: <strong>${m}x</strong><br>` +
+        `En <strong>${t} años</strong>, Pablo tendrá <strong>${res.valor} años</strong> (Hermana: ${edadHermana + t})`
+      );
+      inputEdadK.classList.remove("error");
+      inputEdadM.classList.remove("error");
+    } else {
+      renderResultado(resEdad, inputEdadPablo, false, null, res.error);
+      inputEdadPablo.classList.add("error");
+      inputEdadK.classList.add("error");
+      inputEdadM.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 6: Recipiente y Contenido ----------
+  const btnRecipiente = document.getElementById("btn-calc-recipiente");
+  const inputRecLleno = document.getElementById("input-rec-lleno");
+  const inputRecParcial = document.getElementById("input-rec-parcial");
+  const inputRecFraccion = document.getElementById("input-rec-fraccion");
+  const resRecipiente = document.getElementById("res-recipiente");
+  limpiarErrorAlEscribir(inputRecLleno, resRecipiente);
+  limpiarErrorAlEscribir(inputRecParcial, resRecipiente);
+  limpiarErrorAlEscribir(inputRecFraccion, resRecipiente);
+
+  btnRecipiente?.addEventListener("click", () => {
+    const lleno = parseFloat(inputRecLleno.value);
+    const parcial = parseFloat(inputRecParcial.value);
+    const frac = parseFloat(inputRecFraccion.value);
+    const res = calcularPesoRecipienteVacio(lleno, parcial, frac);
+    if (res.ok) {
+      const contenido = lleno - res.valor;
+      renderResultado(resRecipiente, inputRecLleno, true,
+        `Peso lleno: <strong>${lleno}g</strong> | Peso al ${(frac*100).toFixed(0)}%: <strong>${parcial}g</strong><br>` +
+        `Contenido total: <strong>${contenido.toFixed(2)}g</strong><br>` +
+        `Peso recipiente vacío: <strong>${res.valor}g</strong>`
+      );
+      inputRecParcial.classList.remove("error");
+      inputRecFraccion.classList.remove("error");
+    } else {
+      renderResultado(resRecipiente, inputRecLleno, false, null, res.error);
+      inputRecLleno.classList.add("error");
+      inputRecParcial.classList.add("error");
+      inputRecFraccion.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 7: Ingreso por Elasticidad ----------
+  const btnIngreso = document.getElementById("btn-calc-ingreso");
+  const inputIngQ1 = document.getElementById("input-ing-q1");
+  const inputIngP1 = document.getElementById("input-ing-p1");
+  const inputIngQ2 = document.getElementById("input-ing-q2");
+  const inputIngP2 = document.getElementById("input-ing-p2");
+  const resIngreso = document.getElementById("res-ingreso");
+  limpiarErrorAlEscribir(inputIngQ1, resIngreso);
+  limpiarErrorAlEscribir(inputIngP1, resIngreso);
+  limpiarErrorAlEscribir(inputIngQ2, resIngreso);
+  limpiarErrorAlEscribir(inputIngP2, resIngreso);
+
+  btnIngreso?.addEventListener("click", () => {
+    const q1 = parseInt(inputIngQ1.value, 10);
+    const p1 = parseInt(inputIngP1.value, 10);
+    const q2 = parseInt(inputIngQ2.value, 10);
+    const p2 = parseInt(inputIngP2.value, 10);
+    const res = calcularDiferenciaIngresoDolares(q1, p1, q2, p2);
+    if (res.ok) {
+      const v = res.valor;
+      const signo = v.diferenciaDolares >= 0 ? "+" : "";
+      renderResultado(resIngreso, inputIngQ1, true,
+        `Periodo 1: <strong>${q1}</strong> uds × <strong>${p1}¢</strong> = <strong>${v.ingreso1Centavos}¢</strong> ($${(v.ingreso1Centavos/100).toFixed(2)})<br>` +
+        `Periodo 2: <strong>${q2}</strong> uds × <strong>${p2}¢</strong> = <strong>${v.ingreso2Centavos}¢</strong> ($${(v.ingreso2Centavos/100).toFixed(2)})<br>` +
+        `Diferencia neta: <strong style="color: ${v.diferenciaDolares >= 0 ? 'var(--neon-green)' : 'var(--neon-red)'}">${signo}$${v.diferenciaDolares.toFixed(2)}</strong> (${signo}${v.diferenciaCentavos}¢)`
+      );
+      inputIngP1.classList.remove("error");
+      inputIngQ2.classList.remove("error");
+      inputIngP2.classList.remove("error");
+    } else {
+      renderResultado(resIngreso, inputIngQ1, false, null, res.error);
+      inputIngQ1.classList.add("error");
+      inputIngP1.classList.add("error");
+      inputIngQ2.classList.add("error");
+      inputIngP2.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 8: Porcentaje de Aumento ----------
+  const btnPorcentaje = document.getElementById("btn-calc-porcentaje");
+  const inputPctV1 = document.getElementById("input-pct-v1");
+  const inputPctV2 = document.getElementById("input-pct-v2");
+  const resPorcentaje = document.getElementById("res-porcentaje");
+  limpiarErrorAlEscribir(inputPctV1, resPorcentaje);
+  limpiarErrorAlEscribir(inputPctV2, resPorcentaje);
+
+  btnPorcentaje?.addEventListener("click", () => {
+    const v1 = parseFloat(inputPctV1.value);
+    const v2 = parseFloat(inputPctV2.value);
+    const res = calcularPorcentajeAumento(v1, v2);
+    if (res.ok) {
+      const tipo = res.valor >= 0 ? "Aumento" : "Disminución";
+      const color = res.valor >= 0 ? "var(--neon-green)" : "var(--neon-red)";
+      renderResultado(resPorcentaje, inputPctV1, true,
+        `Valor inicial: <strong>${v1}</strong> → Valor final: <strong>${v2}</strong><br>` +
+        `${tipo}: <strong style="color: ${color}">${res.valor >= 0 ? '+' : ''}${res.valor.toFixed(2)}%</strong>`
+      );
+      inputPctV2.classList.remove("error");
+    } else {
+      renderResultado(resPorcentaje, inputPctV1, false, null, res.error);
+      inputPctV1.classList.add("error");
+      inputPctV2.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 9: Cuotas vs Contado ----------
+  const btnCuotas = document.getElementById("btn-calc-cuotas");
+  const inputCuotasN = document.getElementById("input-cuotas-n");
+  const inputCuotasMonto = document.getElementById("input-cuotas-monto");
+  const inputCuotasContado = document.getElementById("input-cuotas-contado");
+  const resCuotas = document.getElementById("res-cuotas");
+  limpiarErrorAlEscribir(inputCuotasN, resCuotas);
+  limpiarErrorAlEscribir(inputCuotasMonto, resCuotas);
+  limpiarErrorAlEscribir(inputCuotasContado, resCuotas);
+
+  btnCuotas?.addEventListener("click", () => {
+    const n = parseInt(inputCuotasN.value, 10);
+    const monto = parseFloat(inputCuotasMonto.value);
+    const contado = parseFloat(inputCuotasContado.value);
+    const res = calcularAhorroAlContado(n, monto, contado);
+    if (res.ok) {
+      const v = res.valor;
+      const conviene = v.ahorro > 0 ? "Conviene CONTADO" : (v.ahorro < 0 ? "Conviene CUOTAS" : "DA IGUAL");
+      const color = v.ahorro > 0 ? "var(--neon-green)" : (v.ahorro < 0 ? "var(--neon-red)" : "var(--neon-cyan)");
+      renderResultado(resCuotas, inputCuotasN, true,
+        `Total financiado: <strong>${n}</strong> cuotas × <strong>${monto}</strong> = <strong>${v.totalFinanciado}</strong><br>` +
+        `Precio contado: <strong>${v.precioContado}</strong><br>` +
+        `Ahorro al contado: <strong style="color: ${color}">${v.ahorro >= 0 ? '+' : ''}${v.ahorro.toFixed(2)}</strong> → <strong style="color: ${color}">${conviene}</strong>`
+      );
+      inputCuotasMonto.classList.remove("error");
+      inputCuotasContado.classList.remove("error");
+    } else {
+      renderResultado(resCuotas, inputCuotasN, false, null, res.error);
+      inputCuotasN.classList.add("error");
+      inputCuotasMonto.classList.add("error");
+      inputCuotasContado.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 10: Elemento Intruso ----------
+  const btnIntruso = document.getElementById("btn-calc-intruso");
+  const inputIntrusoLista = document.getElementById("input-intruso-lista");
+  const inputIntrusoDiv = document.getElementById("input-intruso-div");
+  const resIntruso = document.getElementById("res-intruso");
+  limpiarErrorAlEscribir(inputIntrusoLista, resIntruso);
+  limpiarErrorAlEscribir(inputIntrusoDiv, resIntruso);
+
+  btnIntruso?.addEventListener("click", () => {
+    const listaStr = inputIntrusoLista.value.trim();
+    const divisor = parseInt(inputIntrusoDiv.value, 10);
+    const numeros = listaStr.split(",").map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+    if (numeros.length === 0) {
+      renderResultado(resIntruso, inputIntrusoLista, false, null, "Ingresa al menos un número válido");
+      inputIntrusoLista.classList.add("error");
+      return;
+    }
+    const res = detectarElementoIntruso(numeros, divisor);
+    if (res.ok) {
+      renderResultado(resIntruso, inputIntrusoLista, true,
+        `Lista: <strong>[${numeros.join(", ")}]</strong> | Divisor: <strong>${divisor}</strong><br>` +
+        `Elemento intruso (no divisible): <strong style="color: var(--neon-red)">${res.valor}</strong>`
+      );
+      inputIntrusoDiv.classList.remove("error");
+    } else {
+      renderResultado(resIntruso, inputIntrusoLista, false, null, res.error);
+      inputIntrusoLista.classList.add("error");
+      inputIntrusoDiv.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 11: Dimensiones Rectangulares ----------
+  const btnRect = document.getElementById("btn-calc-rect");
+  const inputRectPer = document.getElementById("input-rect-per");
+  const inputRectArea = document.getElementById("input-rect-area");
+  const resRect = document.getElementById("res-rect");
+  limpiarErrorAlEscribir(inputRectPer, resRect);
+  limpiarErrorAlEscribir(inputRectArea, resRect);
+
+  btnRect?.addEventListener("click", () => {
+    const per = parseFloat(inputRectPer.value);
+    const area = parseFloat(inputRectArea.value);
+    const res = calcularDimensionesRectangulo(per, area);
+    if (res.ok) {
+      const v = res.valor;
+      renderResultado(resRect, inputRectPer, true,
+        `Perímetro: <strong>${per}</strong> → Semiperímetro: <strong>${per/2}</strong><br>` +
+        `Área: <strong>${area}</strong><br>` +
+        `Largo: <strong>${v.largo}</strong> | Ancho: <strong>${v.ancho}</strong><br>` +
+        `Verificación: 2×(${v.largo}+${v.ancho})=${2*(v.largo+v.ancho)} ✓ | ${v.largo}×${v.ancho}=${(v.largo*v.ancho).toFixed(2)} ✓`
+      );
+      inputRectArea.classList.remove("error");
+    } else {
+      renderResultado(resRect, inputRectPer, false, null, res.error);
+      inputRectPer.classList.add("error");
+      inputRectArea.classList.add("error");
+    }
+  });
+
+  // ---------- Reto 12: MCD y MCM ----------
+  const btnMCD = document.getElementById("btn-calc-mcd");
+  const inputMCDa = document.getElementById("input-mcd-a");
+  const inputMCDb = document.getElementById("input-mcd-b");
+  const resMCD = document.getElementById("res-mcd");
+  limpiarErrorAlEscribir(inputMCDa, resMCD);
+  limpiarErrorAlEscribir(inputMCDb, resMCD);
+
+  btnMCD?.addEventListener("click", () => {
+    const a = parseInt(inputMCDa.value, 10);
+    const b = parseInt(inputMCDb.value, 10);
+    const res = calcularMCDyMCM(a, b);
+    if (res.ok) {
+      const v = res.valor;
+      renderResultado(resMCD, inputMCDa, true,
+        `Números: <strong>${a}</strong> y <strong>${b}</strong><br>` +
+        `MCD (Euclides): <strong>${v.mcd}</strong><br>` +
+        `MCM = |a×b|/MCD: <strong>${v.mcm}</strong><br>` +
+        `Verificación: ${v.mcd} × ${v.mcm} = ${v.mcd * v.mcm} = ${a} × ${b} = ${a*b} ✓`
+      );
+      inputMCDb.classList.remove("error");
+    } else {
+      renderResultado(resMCD, inputMCDa, false, null, res.error);
+      inputMCDa.classList.add("error");
+      inputMCDb.classList.add("error");
     }
   });
 }
@@ -956,9 +1215,9 @@ function initModuloD() {
     suite.resultados.forEach(r => {
       const tr = document.createElement("tr");
 
-      const catBadge = r.esCascarita
-        ? `<span class="tag-cat trap">${r.categoria}</span>`
-        : `<span class="tag-cat">${r.categoria}</span>`;
+      const catClass = r.esCascarita ? "tag-cat trap" : "tag-cat";
+      const catStyle = 'style="display:block;width:100%;max-width:100%;text-align:center;box-sizing:border-box;margin:0 auto;"';
+      const catBadge = `<span class="${catClass}" ${catStyle}>${r.categoria}</span>`;
 
       const statusBadge = r.pass
         ? `<span class="badge-pass">✔ PASS</span>`
@@ -967,8 +1226,8 @@ function initModuloD() {
       tr.innerHTML = `
         <td style="font-family: var(--font-mono); font-weight: bold;">#${r.id}</td>
         <td><strong>${r.nombre}</strong></td>
-        <td>${catBadge}</td>
-        <td>${statusBadge}</td>
+        <td style="width:140px;min-width:140px;max-width:140px;text-align:center;padding:0.5rem 0.25rem;background:var(--bg-input);">${catBadge}</td>
+        <td style="width:90px;min-width:90px;max-width:90px;text-align:center;padding:0.5rem;">${statusBadge}</td>
         <td style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-muted);">${r.detalle}</td>
       `;
       tableBody.appendChild(tr);
